@@ -1,0 +1,12 @@
+node_modules
+dist
+.git
+.github
+*.md
+.env*
+!.env.example
+coverage
+.nyc_output
+infrastructure/terraform
+docs
+apps/web

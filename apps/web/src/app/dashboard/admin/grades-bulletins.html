@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Acadix — Saisie des notes & Bulletins</title>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --brand: #C85C38; --brand-dark: #A0451F; --brand-light: #F9EDE8;
+      --secondary: #1B4F6B; --secondary-light: #E8F2F7;
+      --accent: #F5A623;
+      --bg: #F7F6F3; --card: #FFFFFF;
+      --text: #1C1917; --text-2: #57534E; --text-3: #A9A59E;
+      --border: #E8E6E1;
+      --success: #2E7D32; --success-bg: #E8F5E9;
+      --warning: #F57C00; --warning-bg: #FFF3E0;
+      --danger: #C62828; --danger-bg: #FFEBEE;
+      --info: #1565C0; --info-bg: #E3F2FD;
+      --sidebar-w: 256px;
+      --font: 'Sora', system-ui, sans-serif;
+      --mono: 'JetBrains Mono', monospace;
+    }
+    body { font-family: var(--font); background: var(--bg); color: var(--text); display: flex; min-height: 100vh; font-size: 13px; }
+    .sidebar { width: var(--sidebar-w); background: var(--secondary); position: fixed; top:0; left:0; bottom:0; display:flex; flex-direction:column; z-index:100; }
+    .sidebar-logo { padding: 22px 20px 18px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .logo-icon { width:36px; height:36px; background:var(--brand); border-radius:9px; display:flex; align-items:center; justify-content:center; }
+    .logo-text { font-size:18px; font-weight:700; color:white; }
+    .logo-sub { font-size:10px; color:rgba(255,255,255,0.4); }
+    .nav-section { padding: 16px 12px 8px; }
+    .nav-label { font-size:9px; font-weight:700; text-transform:uppercase; letter-spacing:1px; color:rgba(255,255,255,0.3); padding:0 8px; margin-bottom:6px; }
+    .nav-item { display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:8px; color:rgba(255,255,255,0.65); cursor:pointer; font-size:13px; margin-bottom:1px; transition:all 0.15s; }
+    .nav-item:hover { background:rgba(255,255,255,0.07); color:white; }
+    .nav-item.active { background:rgba(255,255,255,0.14); color:white; font-weight:500; }
+    .nav-item svg { width:16px; height:16px; flex-shrink:0; }
+    .sidebar-footer { margin-top:auto; padding:16px 12px; border-top:1px solid rgba(255,255,255,0.08); }
+    .user-row { display:flex; align-items:center; gap:10px; padding:10px; border-radius:10px; cursor:pointer; }
+    .av { width:34px; height:34px; border-radius:50%; background:var(--brand); display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; color:white; flex-shrink:0; }
+    .user-name { font-size:12px; font-weight:600; color:white; }
+    .user-role { font-size:10px; color:rgba(255,255,255,0.4); }
+    .main { margin-left:var(--sidebar-w); flex:1; }
+    .header { height:60px; background:var(--card); border-bottom:1px solid var(--border); display:flex; align-items:center; padding:0 28px; gap:16px; position:sticky; top:0; z-index:50; }
+    .header-title { font-size:16px; font-weight:600; }
+    .header-actions { margin-left:auto; display:flex; align-items:center; gap:10px; }
+    .btn { display:inline-flex; align-items:center; gap:7px; padding:8px 16px; border-radius:9px; font-family:var(--font); font-size:12px; font-weight:500; cursor:pointer; border:1px solid var(--border); background:white; transition:all 0.15s; }
+    .btn-primary { background:var(--brand); color:white; border-color:var(--brand); }
+    .btn-primary:hover { background:var(--brand-dark); }
+    .btn-secondary { background:var(--secondary); color:white; border-color:var(--secondary); }
+    .btn:hover { background:var(--bg); }
+    .content { padding:28px; }
+
+    /* Tab system */
+    .page-tabs { display:flex; gap:2px; background:white; border:1px solid var(--border); border-radius:10px; padding:4px; width:fit-content; margin-bottom:24px; }
+    .page-tab { padding:8px 20px; border-radius:7px; font-size:13px; font-weight:500; cursor:pointer; color:var(--text-2); transition:all 0.15s; }
+    .page-tab.active { background:var(--secondary); color:white; }
+
+    /* Context selector */
+    .context-bar { display:flex; align-items:center; gap:12px; background:white; border:1px solid var(--border); border-radius:12px; padding:14px 18px; margin-bottom:20px; }
+    .context-label { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; color:var(--text-3); }
+    .context-select { padding:7px 12px; border:1px solid var(--border); border-radius:8px; font-family:var(--font); font-size:13px; color:var(--text); background:white; outline:none; cursor:pointer; }
+    .context-divider { width:1px; height:24px; background:var(--border); }
+
+    /* Grade entry table */
+    .grade-table-card { background:white; border:1px solid var(--border); border-radius:14px; overflow:hidden; }
+    .grade-table-header { padding:14px 20px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+    .grade-table-title { font-size:14px; font-weight:600; }
+
+    .grade-table-wrap { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; }
+    th { padding:10px 12px; text-align:left; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; color:var(--text-3); background:var(--bg); border-bottom:1px solid var(--border); white-space:nowrap; }
+    th.subject-th { background:var(--secondary-light); color:var(--secondary); font-size:11px; min-width:90px; text-align:center; }
+    td { padding:10px 12px; border-bottom:1px solid var(--border); vertical-align:middle; }
+    tr:last-child td { border-bottom:none; }
+    tbody tr:hover { background:#FAFAF9; }
+
+    .student-cell { display:flex; align-items:center; gap:9px; min-width:160px; }
+    .av-sm { width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:700; flex-shrink:0; }
+
+    /* Grade input */
+    .grade-input { width:62px; padding:6px 8px; border:1px solid var(--border); border-radius:7px; font-family:var(--mono); font-size:13px; font-weight:500; color:var(--text); text-align:center; outline:none; transition:border-color 0.15s; }
+    .grade-input:focus { border-color:var(--secondary); }
+    .grade-input.good { border-color:var(--success); background:var(--success-bg); color:var(--success); }
+    .grade-input.mid { border-color:var(--warning); background:var(--warning-bg); color:var(--warning); }
+    .grade-input.low { border-color:var(--danger); background:var(--danger-bg); color:var(--danger); }
+
+    .avg-cell { font-family:var(--mono); font-size:13px; font-weight:700; text-align:center; }
+    .rank-cell { font-size:12px; color:var(--text-3); text-align:center; }
+
+    /* Save bar */
+    .save-bar { position:sticky; bottom:0; background:white; border-top:1px solid var(--border); padding:14px 28px; display:flex; align-items:center; justify-content:space-between; z-index:40; }
+    .save-status { font-size:12px; color:var(--text-3); display:flex; align-items:center; gap:7px; }
+    .save-dot { width:7px; height:7px; border-radius:50%; background:var(--warning); }
+
+    /* Bulletin section */
+    .bulletin-section { display:none; }
+    .bulletin-section.active { display:block; }
+
+    .bulletin-controls { display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; margin-bottom:20px; }
+    .control-card { background:white; border:1px solid var(--border); border-radius:12px; padding:16px; }
+    .control-label { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.4px; color:var(--text-3); margin-bottom:8px; }
+    .control-select { width:100%; padding:9px 12px; border:1px solid var(--border); border-radius:9px; font-family:var(--font); font-size:13px; color:var(--text); background:white; outline:none; }
+
+    .bulletin-list { background:white; border:1px solid var(--border); border-radius:14px; overflow:hidden; }
+    .bulletin-item { display:flex; align-items:center; gap:14px; padding:14px 20px; border-bottom:1px solid var(--border); }
+    .bulletin-item:last-child { border-bottom:none; }
+    .bulletin-item:hover { background:var(--bg); }
+    .bl-icon { width:38px; height:38px; background:var(--brand-light); border-radius:9px; display:flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0; }
+    .bl-info { flex:1; }
+    .bl-name { font-size:13px; font-weight:500; }
+    .bl-meta { font-size:11px; color:var(--text-3); margin-top:2px; }
+    .bl-avg { font-family:var(--mono); font-size:14px; font-weight:700; min-width:48px; text-align:center; }
+    .bl-rank { font-size:12px; color:var(--text-3); min-width:48px; text-align:center; }
+    .bl-actions { display:flex; gap:6px; }
+
+    .badge { display:inline-flex; align-items:center; padding:3px 9px; border-radius:100px; font-size:11px; font-weight:600; }
+    .badge-success { background:var(--success-bg); color:var(--success); }
+    .badge-warning { background:var(--warning-bg); color:var(--warning); }
+    .badge-danger { background:var(--danger-bg); color:var(--danger); }
+    .badge-info { background:var(--info-bg); color:var(--info); }
+
+    @keyframes fadeIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+    .animate { animation: fadeIn 0.3s ease; }
+  </style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M2 16L10 4L18 16H2Z" fill="white" opacity="0.9"/><rect x="7.5" y="11" width="5" height="6" rx="0.8" fill="white" opacity="0.7"/></svg></div>
+    <div><div class="logo-text">Acadix</div><div class="logo-sub">Administration</div></div>
+  </div>
+  <div class="nav-section">
+    <div class="nav-label">Principal</div>
+    <div class="nav-item"><svg viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="9" y="2" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="2" y="9" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="9" y="9" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.5"/></svg>Tableau de bord</div>
+    <div class="nav-item"><svg viewBox="0 0 16 16" fill="none"><path d="M8 2a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM3 14a5 5 0 0 1 10 0" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>Étudiants</div>
+    <div class="nav-item active"><svg viewBox="0 0 16 16" fill="none"><path d="M2 12L6 7l3 4 2-3 3 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><rect x="2" y="2" width="12" height="12" rx="1.5" stroke="currentColor" stroke-width="1.5"/></svg>Notes & Bulletins</div>
+    <div class="nav-item"><svg viewBox="0 0 16 16" fill="none"><rect x="2" y="4" width="12" height="9" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M5 2v4M11 2v4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>Examens</div>
+  </div>
+  <div class="sidebar-footer">
+    <div class="user-row"><div class="av">DK</div><div><div class="user-name">Directeur Kola</div><div class="user-role">Administrateur</div></div></div>
+  </div>
+</aside>
+
+<main class="main">
+  <header class="header">
+    <div class="header-title">Notes & Bulletins</div>
+    <div class="header-actions">
+      <button class="btn btn-secondary" onclick="switchTab('bulletins')">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3 5h10M3 8h7M3 11h5" stroke="white" stroke-width="1.5" stroke-linecap="round"/><rect x="2" y="2" width="12" height="13" rx="1.5" stroke="white" stroke-width="1.5"/></svg>
+        Générer bulletins
+      </button>
+      <button class="btn btn-primary" id="saveBtn" onclick="saveGrades()">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M2 12V5l4-3h5l3 3v7a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z" stroke="white" stroke-width="1.4"/><rect x="5" y="9" width="6" height="5" rx="0.5" stroke="white" stroke-width="1.4"/></svg>
+        Sauvegarder
+      </button>
+    </div>
+  </header>
+
+  <div class="content animate">
+
+    <!-- Tabs -->
+    <div class="page-tabs">
+      <div class="page-tab active" id="tab-notes" onclick="switchTab('notes')">📊 Saisie des notes</div>
+      <div class="page-tab" id="tab-bulletins" onclick="switchTab('bulletins')">📄 Bulletins</div>
+      <div class="page-tab" id="tab-stats" onclick="switchTab('stats')">📈 Statistiques</div>
+    </div>
+
+    <!-- NOTES TAB -->
+    <div id="section-notes">
+      <!-- Context selector -->
+      <div class="context-bar">
+        <div class="context-label">Filtrer :</div>
+        <select class="context-select"><option>Terminale A</option><option>Terminale B</option><option>1ère C</option><option>2nde B</option></select>
+        <div class="context-divider"></div>
+        <select class="context-select"><option>Trimestre 2</option><option>Trimestre 1</option><option>Trimestre 3</option></select>
+        <div class="context-divider"></div>
+        <select class="context-select" id="gradeType"><option>Toutes les évaluations</option><option>Contrôle</option><option>Partiel</option><option>Examen final</option><option>Devoir</option></select>
+        <div style="margin-left:auto; font-size:12px; color:var(--text-3)">32 étudiants · 7 matières</div>
+      </div>
+
+      <!-- Grade table -->
+      <div class="grade-table-card">
+        <div class="grade-table-header">
+          <div class="grade-table-title">Relevé de notes — Terminale A · Trimestre 2</div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn" style="font-size:11px;padding:5px 12px;">Importer depuis Excel</button>
+            <button class="btn" style="font-size:11px;padding:5px 12px;">Exporter PDF</button>
+          </div>
+        </div>
+        <div class="grade-table-wrap">
+          <table id="gradesTable">
+            <thead>
+              <tr>
+                <th style="min-width:160px">Étudiant</th>
+                <th class="subject-th">Maths<br><small style="opacity:0.7">coef.4</small></th>
+                <th class="subject-th">Physique<br><small style="opacity:0.7">coef.3</small></th>
+                <th class="subject-th">Français<br><small style="opacity:0.7">coef.3</small></th>
+                <th class="subject-th">Histoire<br><small style="opacity:0.7">coef.2</small></th>
+                <th class="subject-th">SVT<br><small style="opacity:0.7">coef.2</small></th>
+                <th class="subject-th">Anglais<br><small style="opacity:0.7">coef.2</small></th>
+                <th class="subject-th">Philo<br><small style="opacity:0.7">coef.2</small></th>
+                <th style="min-width:80px;text-align:center">Moyenne</th>
+                <th style="min-width:60px;text-align:center">Rang</th>
+              </tr>
+            </thead>
+            <tbody id="gradeRows"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- BULLETINS TAB -->
+    <div id="section-bulletins" style="display:none">
+      <div class="bulletin-controls">
+        <div class="control-card">
+          <div class="control-label">Classe</div>
+          <select class="control-select"><option>Terminale A (32 étudiants)</option><option>Terminale B</option><option>1ère C</option><option>2nde B</option></select>
+        </div>
+        <div class="control-card">
+          <div class="control-label">Période</div>
+          <select class="control-select"><option>Trimestre 2 · 2024-2025</option><option>Trimestre 1</option><option>Semestre 1</option></select>
+        </div>
+        <div class="control-card" style="display:flex;align-items:flex-end;">
+          <button class="btn btn-primary" style="width:100%;justify-content:center;padding:12px;" onclick="generateBulletins()">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M8 2v8M4 10l4 4 4-4" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Générer tous les bulletins PDF
+          </button>
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+        <div style="font-size:14px;font-weight:600">Bulletins · Terminale A · Trimestre 2</div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn" style="font-size:11px;padding:5px 12px;">Tout télécharger (.zip)</button>
+          <button class="btn" style="font-size:11px;padding:5px 12px;">Envoyer par email</button>
+        </div>
+      </div>
+
+      <div class="bulletin-list" id="bulletinList"></div>
+    </div>
+
+    <!-- STATS TAB -->
+    <div id="section-stats" style="display:none">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+        <div style="background:white;border:1px solid var(--border);border-radius:14px;padding:20px;">
+          <div style="font-size:14px;font-weight:600;margin-bottom:16px;">Distribution des moyennes</div>
+          <div style="display:flex;flex-direction:column;gap:10px;" id="distribution"></div>
+        </div>
+        <div style="background:white;border:1px solid var(--border);border-radius:14px;padding:20px;">
+          <div style="font-size:14px;font-weight:600;margin-bottom:16px;">Résumé statistique</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;" id="statsGrid"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Save bar -->
+  <div class="save-bar" id="saveBar">
+    <div class="save-status"><div class="save-dot" id="saveDot"></div><span id="saveStatusText">Modifications non sauvegardées</span></div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn">Annuler les modifications</button>
+      <button class="btn btn-primary" onclick="saveGrades()">💾 Enregistrer tout</button>
+    </div>
+  </div>
+</main>
+
+<script>
+  const students = [
+    {initials:'AK',color:'#F9EDE8',tc:'#C85C38',name:'Amara Koko',grades:[17.1,15.5,15.8,13.2,16.0,11.5,14.0]},
+    {initials:'FD',color:'#EDE7F6',tc:'#5E35B1',name:'Fatou Dossou',grades:[16.7,17.2,14.5,16.0,15.5,14.0,15.0]},
+    {initials:'BS',color:'#E8F2F7',tc:'#1B4F6B',name:'Bernadette Sovi',grades:[12.8,11.5,13.0,10.5,12.0,9.5,11.0]},
+    {initials:'CM',color:'#E8F5E9',tc:'#2E7D32',name:'Célestin Mido',grades:[9.4,8.0,7.5,11.0,9.0,8.5,10.5]},
+    {initials:'JA',color:'#FFF8E7',tc:'#E65100',name:'Jean Abalo',grades:[11.3,12.0,13.5,9.0,11.5,10.0,12.0]},
+    {initials:'KL',color:'#E8F2F7',tc:'#1565C0',name:'Koffi Lano',grades:[14.5,13.0,12.5,14.0,13.5,11.0,13.0]},
+    {initials:'MO',color:'#FFF3E0',tc:'#F57C00',name:'Marie Oke',grades:[15.2,14.5,16.0,15.5,14.0,13.5,15.0]},
+  ];
+  const coeffs = [4,3,3,2,2,2,2];
+
+  function calcAvg(grades) {
+    const total = grades.reduce((s,g,i)=>s+g*coeffs[i],0);
+    const coeff = coeffs.reduce((a,b)=>a+b,0);
+    return (total/coeff).toFixed(2);
+  }
+
+  function colorClass(v) { return v>=14?'good':v>=10?'mid':'low'; }
+  function styleForVal(v) { return v>=14?`background:var(--success-bg);color:var(--success);border-color:var(--success)`:v>=10?`background:var(--warning-bg);color:var(--warning);border-color:var(--warning)`:`background:var(--danger-bg);color:var(--danger);border-color:var(--danger)`; }
+
+  function renderGrades() {
+    const tbody = document.getElementById('gradeRows');
+    const avgs = students.map(s=>parseFloat(calcAvg(s.grades)));
+    const sorted = [...avgs].sort((a,b)=>b-a);
+    tbody.innerHTML = students.map((s,idx)=>`
+      <tr>
+        <td><div class="student-cell"><div class="av-sm" style="background:${s.color};color:${s.tc}">${s.initials}</div><span style="font-weight:500">${s.name}</span></div></td>
+        ${s.grades.map((g,gi)=>`<td style="text-align:center"><input class="grade-input" value="${g}" style="${styleForVal(g)}" onchange="recalcRow(this,${idx})" onkeydown="navGrade(event,this)"></td>`).join('')}
+        <td class="avg-cell" id="avg-${idx}" style="color:${avgs[idx]>=14?'var(--success)':avgs[idx]>=10?'var(--warning)':'var(--danger)'}">${avgs[idx]}</td>
+        <td class="rank-cell">${sorted.indexOf(avgs[idx])+1}er/7</td>
+      </tr>
+    `).join('');
+  }
+
+  function recalcRow(input, rowIdx) {
+    const row = document.querySelectorAll('#gradeRows tr')[rowIdx];
+    const inputs = row.querySelectorAll('.grade-input');
+    const grades = Array.from(inputs).map(i=>parseFloat(i.value)||0);
+    const total = grades.reduce((s,g,i)=>s+g*coeffs[i],0);
+    const avg = (total/coeffs.reduce((a,b)=>a+b,0)).toFixed(2);
+    const avgCell = document.getElementById(`avg-${rowIdx}`);
+    avgCell.textContent = avg;
+    avgCell.style.color = avg>=14?'var(--success)':avg>=10?'var(--warning)':'var(--danger)';
+    // Update input style
+    const v = parseFloat(input.value);
+    input.style.cssText = styleForVal(v);
+    // Show save bar
+    document.getElementById('saveDot').style.background = 'var(--warning)';
+    document.getElementById('saveStatusText').textContent = 'Modifications non sauvegardées';
+  }
+
+  function navGrade(e, input) {
+    if (e.key === 'Tab' || e.key === 'Enter') {
+      e.preventDefault();
+      const allInputs = Array.from(document.querySelectorAll('.grade-input'));
+      const idx = allInputs.indexOf(input);
+      if (idx < allInputs.length-1) allInputs[idx+1].focus();
+    }
+  }
+
+  function saveGrades() {
+    document.getElementById('saveDot').style.background = 'var(--success)';
+    document.getElementById('saveStatusText').textContent = 'Sauvegardé à ' + new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+  }
+
+  function renderBulletins() {
+    const list = document.getElementById('bulletinList');
+    const avgs = students.map(s=>parseFloat(calcAvg(s.grades)));
+    const sorted = [...avgs].sort((a,b)=>b-a);
+    list.innerHTML = students.map((s,i)=>`
+      <div class="bulletin-item">
+        <div class="bl-icon">📄</div>
+        <div class="bl-info">
+          <div class="bl-name">${s.name}</div>
+          <div class="bl-meta">Terminale A · T2 · Année 2024–2025</div>
+        </div>
+        <div class="bl-avg" style="color:${avgs[i]>=14?'var(--success)':avgs[i]>=10?'var(--warning)':'var(--danger)'}">${avgs[i]}/20</div>
+        <div class="bl-rank">${sorted.indexOf(avgs[i])+1}er/7</div>
+        <span class="badge ${avgs[i]>=14?'badge-success':avgs[i]>=10?'badge-warning':'badge-danger'}">${avgs[i]>=14?'Bien':avgs[i]>=10?'Passable':'Insuffisant'}</span>
+        <div class="bl-actions">
+          <button class="btn" style="font-size:11px;padding:5px 10px;">👁 Voir</button>
+          <button class="btn" style="font-size:11px;padding:5px 10px;">⬇ PDF</button>
+          <button class="btn" style="font-size:11px;padding:5px 10px;">✉ Envoyer</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function renderStats() {
+    const avgs = students.map(s=>parseFloat(calcAvg(s.grades)));
+    const bins = [{label:'≥ 16 · Très bien',min:16,max:20,color:'var(--success)'},{label:'14–15.9 · Bien',min:14,max:16,color:'#2196F3'},{label:'12–13.9 · Assez bien',min:12,max:14,color:'var(--info)'},{label:'10–11.9 · Passable',min:10,max:12,color:'var(--warning)'},{label:'< 10 · Insuffisant',min:0,max:10,color:'var(--danger)'}];
+    document.getElementById('distribution').innerHTML = bins.map(b=>{
+      const count = avgs.filter(a=>a>=b.min&&a<b.max).length;
+      const pct = Math.round(count/avgs.length*100);
+      return `<div><div style="display:flex;justify-content:space-between;margin-bottom:5px;font-size:12px;"><span>${b.label}</span><span style="font-weight:600">${count} (${pct}%)</span></div><div style="height:8px;background:var(--border);border-radius:4px;overflow:hidden"><div style="height:100%;width:${pct}%;background:${b.color};border-radius:4px;transition:width 0.6s"></div></div></div>`;
+    }).join('');
+    const min=Math.min(...avgs), max=Math.max(...avgs), mean=(avgs.reduce((a,b)=>a+b,0)/avgs.length).toFixed(2);
+    const above10 = avgs.filter(a=>a>=10).length;
+    document.getElementById('statsGrid').innerHTML = [
+      {l:'Moyenne classe',v:`${mean}/20`,c:'var(--secondary)'},{l:'Meilleure note',v:`${max}/20`,c:'var(--success)'},{l:'Note la plus basse',v:`${min}/20`,c:'var(--danger)'},{l:'Taux de réussite',v:`${Math.round(above10/avgs.length*100)}%`,c:'var(--brand)'}
+    ].map(({l,v,c})=>`<div style="background:var(--bg);border-radius:10px;padding:14px;text-align:center"><div style="font-size:20px;font-weight:700;color:${c};margin-bottom:4px">${v}</div><div style="font-size:11px;color:var(--text-3)">${l}</div></div>`).join('');
+  }
+
+  function switchTab(tab) {
+    document.querySelectorAll('.page-tab').forEach(t=>t.classList.remove('active'));
+    document.getElementById(`tab-${tab}`).classList.add('active');
+    ['notes','bulletins','stats'].forEach(t=>document.getElementById(`section-${t}`).style.display='none');
+    document.getElementById(`section-${tab}`).style.display='block';
+    if(tab==='stats') renderStats();
+  }
+
+  function generateBulletins() {
+    const btn = event.target;
+    btn.textContent = '⏳ Génération en cours...';
+    btn.disabled = true;
+    setTimeout(()=>{ btn.innerHTML='✅ 32 bulletins générés !'; btn.style.background='var(--success)'; renderBulletins(); }, 1800);
+  }
+
+  renderGrades();
+  renderBulletins();
+</script>
+</body>
+</html>

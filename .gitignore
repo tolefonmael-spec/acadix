@@ -1,0 +1,53 @@
+# Node
+node_modules/
+dist/
+build/
+.turbo/
+
+# Environment
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Prisma
+packages/database/node_modules/
+packages/database/.prisma/
+
+# TypeScript
+*.tsbuildinfo
+
+# Logs
+*.log
+logs/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# Docker
+.docker/
+
+# Terraform
+infrastructure/terraform/**/.terraform/
+infrastructure/terraform/**/*.tfstate
+infrastructure/terraform/**/*.tfstate.backup
+infrastructure/terraform/**/.terraform.lock.hcl
+infrastructure/terraform/**/terraform.tfvars
+!infrastructure/terraform/**/*.tfvars.example
+
+# Coverage
+coverage/
+.nyc_output/
+
+# Next.js
+apps/web/.next/
+apps/web/out/
+
+# AWS
+.aws/

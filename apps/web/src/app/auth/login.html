@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Acadix — Connexion</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --brand: #C85C38;
+      --brand-dark: #A0451F;
+      --secondary: #1B4F6B;
+      --accent: #F5A623;
+      --bg: #F7F6F3;
+      --card: #FFFFFF;
+      --text: #1C1917;
+      --text-2: #57534E;
+      --text-3: #A9A59E;
+      --border: #E8E6E1;
+      --font: 'Sora', system-ui, sans-serif;
+    }
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      min-height: 100vh;
+      display: flex;
+      overflow: hidden;
+    }
+
+    /* Left panel — decorative */
+    .left-panel {
+      width: 52%;
+      background: var(--secondary);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 48px;
+    }
+    .left-panel::before {
+      content: '';
+      position: absolute;
+      top: -120px; right: -120px;
+      width: 400px; height: 400px;
+      border-radius: 50%;
+      background: rgba(200,92,56,0.18);
+    }
+    .left-panel::after {
+      content: '';
+      position: absolute;
+      bottom: -80px; left: -80px;
+      width: 320px; height: 320px;
+      border-radius: 50%;
+      background: rgba(245,166,35,0.12);
+    }
+
+    .brand-logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      z-index: 1;
+    }
+    .brand-icon {
+      width: 44px; height: 44px;
+      background: var(--brand);
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .brand-name {
+      font-size: 24px;
+      font-weight: 700;
+      color: white;
+      letter-spacing: -0.5px;
+    }
+    .brand-tag {
+      font-size: 11px;
+      color: rgba(255,255,255,0.55);
+      font-weight: 400;
+    }
+
+    .left-content {
+      z-index: 1;
+    }
+    .left-content h1 {
+      font-size: 38px;
+      font-weight: 700;
+      color: white;
+      line-height: 1.18;
+      letter-spacing: -0.8px;
+      margin-bottom: 16px;
+    }
+    .left-content h1 span {
+      color: var(--accent);
+    }
+    .left-content p {
+      font-size: 15px;
+      color: rgba(255,255,255,0.65);
+      line-height: 1.7;
+      max-width: 340px;
+    }
+
+    .features-list {
+      list-style: none;
+      margin-top: 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      z-index: 1;
+    }
+    .feature-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 14px;
+      color: rgba(255,255,255,0.8);
+    }
+    .feature-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .left-footer {
+      font-size: 12px;
+      color: rgba(255,255,255,0.35);
+      z-index: 1;
+    }
+
+    /* Geo pattern decoration */
+    .geo-pattern {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      opacity: 0.04;
+      width: 80%;
+    }
+
+    /* Right panel — form */
+    .right-panel {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 48px 64px;
+      overflow-y: auto;
+    }
+
+    .form-container {
+      width: 100%;
+      max-width: 400px;
+      animation: fadeIn 0.4s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .form-header {
+      margin-bottom: 36px;
+    }
+    .form-header h2 {
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.4px;
+      margin-bottom: 8px;
+    }
+    .form-header p {
+      font-size: 14px;
+      color: var(--text-2);
+    }
+
+    .role-selector {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 28px;
+      padding: 4px;
+      background: #F0EDE8;
+      border-radius: 10px;
+    }
+    .role-btn {
+      flex: 1;
+      padding: 8px 10px;
+      border: none;
+      border-radius: 7px;
+      font-family: var(--font);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      background: transparent;
+      color: var(--text-2);
+      transition: all 0.2s;
+    }
+    .role-btn.active {
+      background: white;
+      color: var(--secondary);
+      font-weight: 600;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+    }
+
+    .form-group {
+      margin-bottom: 18px;
+    }
+    .form-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-2);
+      margin-bottom: 7px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .form-input {
+      width: 100%;
+      padding: 11px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-family: var(--font);
+      font-size: 14px;
+      color: var(--text);
+      background: white;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .form-input:focus { border-color: var(--brand); }
+    .form-input::placeholder { color: var(--text-3); }
+
+    .input-wrapper {
+      position: relative;
+    }
+    .input-icon {
+      position: absolute;
+      left: 12px; top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-3);
+      width: 16px; height: 16px;
+    }
+    .input-wrapper .form-input { padding-left: 40px; }
+    .input-toggle {
+      position: absolute;
+      right: 12px; top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--text-3);
+      padding: 0;
+    }
+
+    .form-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 22px;
+    }
+    .remember-label {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      color: var(--text-2);
+      cursor: pointer;
+    }
+    .remember-label input[type=checkbox] {
+      width: 15px; height: 15px;
+      accent-color: var(--brand);
+    }
+    .forgot-link {
+      font-size: 13px;
+      color: var(--brand);
+      text-decoration: none;
+      font-weight: 500;
+    }
+    .forgot-link:hover { color: var(--brand-dark); }
+
+    .submit-btn {
+      width: 100%;
+      padding: 12px;
+      background: var(--brand);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-family: var(--font);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .submit-btn:hover { background: var(--brand-dark); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(200,92,56,0.3); }
+    .submit-btn:active { transform: translateY(0); }
+
+    .submit-btn.loading .btn-text { display: none; }
+    .submit-btn .spinner {
+      width: 18px; height: 18px;
+      border: 2px solid rgba(255,255,255,0.4);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+    .submit-btn.loading .spinner { display: block; }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .divider-or {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .divider-or::before, .divider-or::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+    .divider-or span { font-size: 12px; color: var(--text-3); }
+
+    .support-link {
+      text-align: center;
+      font-size: 13px;
+      color: var(--text-3);
+    }
+    .support-link a { color: var(--secondary); font-weight: 500; }
+
+    .error-banner {
+      padding: 11px 14px;
+      background: #FFF0EE;
+      border: 1px solid rgba(200,92,56,0.25);
+      border-radius: 10px;
+      font-size: 13px;
+      color: #A0451F;
+      margin-bottom: 18px;
+      display: none;
+      align-items: center;
+      gap: 8px;
+    }
+    .error-banner.show { display: flex; }
+
+    /* Stat cards on left panel */
+    .stat-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 32px;
+      z-index: 1;
+    }
+    .stat-card {
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .stat-number {
+      font-size: 24px;
+      font-weight: 700;
+      color: white;
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+    .stat-label {
+      font-size: 12px;
+      color: rgba(255,255,255,0.5);
+    }
+
+    @media (max-width: 900px) {
+      .left-panel { display: none; }
+      .right-panel { padding: 32px 24px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Left decorative panel -->
+<div class="left-panel">
+  <div class="brand-logo">
+    <div class="brand-icon">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+        <path d="M3 18L12 5L21 18H3Z" fill="white" opacity="0.9"/>
+        <rect x="9" y="13" width="6" height="7" rx="1" fill="white" opacity="0.7"/>
+      </svg>
+    </div>
+    <div>
+      <div class="brand-name">Acadix</div>
+      <div class="brand-tag">Plateforme académique digitale</div>
+    </div>
+  </div>
+
+  <!-- Geometric background pattern SVG -->
+  <svg class="geo-pattern" viewBox="0 0 500 500" fill="none">
+    <circle cx="250" cy="250" r="200" stroke="white" stroke-width="1"/>
+    <circle cx="250" cy="250" r="150" stroke="white" stroke-width="1"/>
+    <circle cx="250" cy="250" r="100" stroke="white" stroke-width="1"/>
+    <line x1="50" y1="250" x2="450" y2="250" stroke="white" stroke-width="1"/>
+    <line x1="250" y1="50" x2="250" y2="450" stroke="white" stroke-width="1"/>
+    <line x1="100" y1="100" x2="400" y2="400" stroke="white" stroke-width="1"/>
+    <line x1="400" y1="100" x2="100" y2="400" stroke="white" stroke-width="1"/>
+  </svg>
+
+  <div class="left-content">
+    <h1>Digitalisation <br>académique<br> au <span>Bénin</span></h1>
+    <p>Gérez examens, devoirs, notes et bulletins depuis une seule plateforme sécurisée.</p>
+
+    <ul class="features-list">
+      <li class="feature-item"><span class="feature-dot"></span>Examens en ligne sécurisés et anti-triche</li>
+      <li class="feature-item"><span class="feature-dot"></span>Bulletins PDF générés automatiquement</li>
+      <li class="feature-item"><span class="feature-dot"></span>Communication enseignants-étudiants</li>
+      <li class="feature-item"><span class="feature-dot"></span>Tableau de bord statistiques en temps réel</li>
+    </ul>
+
+    <div class="stat-cards" style="margin-top: 32px;">
+      <div class="stat-card">
+        <div class="stat-number">50+</div>
+        <div class="stat-label">Établissements</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number">12K+</div>
+        <div class="stat-label">Étudiants actifs</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number">98%</div>
+        <div class="stat-label">Satisfaction</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number">99.9%</div>
+        <div class="stat-label">Disponibilité</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="left-footer">© 2025 Acadix · Tous droits réservés · Fabriqué au Bénin 🇧🇯</div>
+</div>
+
+<!-- Right form panel -->
+<div class="right-panel">
+  <div class="form-container">
+
+    <div class="form-header">
+      <h2>Bienvenue 👋</h2>
+      <p>Connectez-vous à votre espace Acadix</p>
+    </div>
+
+    <!-- Role selector -->
+    <div class="role-selector">
+      <button class="role-btn active" onclick="setRole(this, 'admin')" data-role="admin">Administration</button>
+      <button class="role-btn" onclick="setRole(this, 'teacher')" data-role="teacher">Professeur</button>
+      <button class="role-btn" onclick="setRole(this, 'student')" data-role="student">Étudiant</button>
+    </div>
+
+    <!-- Error banner -->
+    <div class="error-banner" id="errorBanner">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+        <circle cx="8" cy="8" r="7" stroke="currentColor" stroke-width="1.5"/>
+        <path d="M8 5v4M8 11v.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+      <span id="errorText">Email ou mot de passe incorrect</span>
+    </div>
+
+    <form id="loginForm" onsubmit="handleLogin(event)">
+      <div class="form-group">
+        <label class="form-label">Adresse email</label>
+        <div class="input-wrapper">
+          <svg class="input-icon" viewBox="0 0 16 16" fill="none">
+            <path d="M2 4l6 4.5L14 4M2 4h12v9H2V4z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+          </svg>
+          <input type="email" class="form-input" id="emailInput"
+            placeholder="votre@email.com" autocomplete="email" required>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Mot de passe</label>
+        <div class="input-wrapper">
+          <svg class="input-icon" viewBox="0 0 16 16" fill="none">
+            <rect x="3" y="7" width="10" height="8" rx="1.5" stroke="currentColor" stroke-width="1.3"/>
+            <path d="M5 7V5a3 3 0 0 1 6 0v2" stroke="currentColor" stroke-width="1.3"/>
+            <circle cx="8" cy="11" r="1" fill="currentColor"/>
+          </svg>
+          <input type="password" class="form-input" id="passwordInput"
+            placeholder="••••••••" autocomplete="current-password" required id="pwdInput">
+          <button type="button" class="input-toggle" onclick="togglePwd()" id="pwdToggle">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" id="eyeIcon">
+              <path d="M1 8s2.5-5 7-5 7 5 7 5-2.5 5-7 5-7-5-7-5z" stroke="currentColor" stroke-width="1.3"/>
+              <circle cx="8" cy="8" r="2" stroke="currentColor" stroke-width="1.3"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <label class="remember-label">
+          <input type="checkbox" id="rememberMe"> Se souvenir de moi
+        </label>
+        <a href="#" class="forgot-link">Mot de passe oublié ?</a>
+      </div>
+
+      <button type="submit" class="submit-btn" id="submitBtn">
+        <span class="btn-text">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="display:inline;margin-right:6px;">
+            <path d="M3 8h10M9 4l4 4-4 4" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Se connecter
+        </span>
+        <div class="spinner"></div>
+      </button>
+    </form>
+
+    <div class="divider-or"><span>support</span></div>
+    <div class="support-link">
+      Problème de connexion ? <a href="mailto:support@acadix.bj">Contacter le support</a>
+    </div>
+  </div>
+</div>
+
+<script>
+  let currentRole = 'admin';
+
+  function setRole(btn, role) {
+    document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentRole = role;
+    const emailInput = document.getElementById('emailInput');
+    const placeholders = {
+      admin: 'admin@etablissement.bj',
+      teacher: 'prof@etablissement.bj',
+      student: 'etudiant@etablissement.bj'
+    };
+    emailInput.placeholder = placeholders[role];
+  }
+
+  function togglePwd() {
+    const input = document.getElementById('passwordInput');
+    input.type = input.type === 'password' ? 'text' : 'password';
+  }
+
+  function handleLogin(e) {
+    e.preventDefault();
+    const btn = document.getElementById('submitBtn');
+    btn.classList.add('loading');
+
+    // Simulate API call
+    setTimeout(() => {
+      btn.classList.remove('loading');
+      // Redirect based on role (in real app, redirect after JWT validation)
+      const redirects = {
+        admin: '/dashboard/admin',
+        teacher: '/dashboard/teacher',
+        student: '/dashboard/student'
+      };
+      console.log('Redirect to:', redirects[currentRole]);
+      // In Next.js: router.push(redirects[currentRole])
+      
+      // Demo: show error for demo purposes
+      const banner = document.getElementById('errorBanner');
+      banner.classList.add('show');
+      setTimeout(() => banner.classList.remove('show'), 3000);
+    }, 1800);
+  }
+</script>
+</body>
+</html>

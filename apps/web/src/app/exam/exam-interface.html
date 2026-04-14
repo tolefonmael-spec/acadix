@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Acadix — Examen en cours</title>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --brand: #C85C38; --brand-dark: #A0451F; --brand-light: #F9EDE8;
+      --secondary: #1B4F6B; --secondary-light: #E8F2F7;
+      --bg: #F7F6F3; --card: #FFFFFF;
+      --text: #1C1917; --text-2: #57534E; --text-3: #A9A59E;
+      --border: #E8E6E1;
+      --success: #2E7D32; --success-bg: #E8F5E9;
+      --warning: #F57C00; --warning-bg: #FFF3E0;
+      --danger: #C62828; --danger-bg: #FFEBEE;
+      --font: 'Sora', system-ui, sans-serif;
+      --mono: 'JetBrains Mono', monospace;
+    }
+    body {
+      font-family: var(--font); background: var(--bg);
+      color: var(--text); min-height: 100vh;
+      user-select: none; /* Anti-copy base */
+    }
+    /* Disable text selection on exam content */
+    .no-select { user-select: none; -webkit-user-select: none; }
+
+    /* ─── EXAM TOPBAR ─── */
+    .exam-topbar {
+      height: 56px; background: var(--secondary);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 24px; position: sticky; top: 0; z-index: 100;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    }
+    .exam-brand { display: flex; align-items: center; gap: 10px; }
+    .exam-brand-icon { width: 28px; height: 28px; background: var(--brand); border-radius: 7px; display: flex; align-items: center; justify-content: center; }
+    .exam-brand-text { font-size: 15px; font-weight: 700; color: white; }
+    .exam-info { text-align: center; }
+    .exam-name { font-size: 14px; font-weight: 600; color: white; }
+    .exam-sub { font-size: 11px; color: rgba(255,255,255,0.55); margin-top: 1px; }
+    .exam-meta { display: flex; align-items: center; gap: 12px; }
+
+    /* Timer */
+    .timer-box {
+      display: flex; align-items: center; gap: 8px;
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 10px; padding: 6px 14px;
+    }
+    .timer-dot { width: 8px; height: 8px; border-radius: 50%; background: #4CAF50; animation: pulse-dot 1s ease-in-out infinite; }
+    .timer-dot.warning { background: var(--warning); }
+    .timer-dot.danger { background: var(--danger); }
+    @keyframes pulse-dot { 0%,100%{opacity:1; transform:scale(1)} 50%{opacity:0.7; transform:scale(0.85)} }
+    .timer-display { font-family: var(--mono); font-size: 18px; font-weight: 500; color: white; letter-spacing: 1px; }
+    .timer-display.warning { color: #FFB300; }
+    .timer-display.danger { color: #FF5252; }
+    .timer-label { font-size: 10px; color: rgba(255,255,255,0.5); }
+
+    /* Auto-save indicator */
+    .save-indicator {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 11px; color: rgba(255,255,255,0.5);
+    }
+    .save-dot { width: 6px; height: 6px; border-radius: 50%; background: #4CAF50; }
+    .save-dot.saving { animation: spin 0.6s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ─── LAYOUT ─── */
+    .exam-layout { display: flex; height: calc(100vh - 56px); }
+
+    /* Question nav sidebar */
+    .question-nav {
+      width: 200px; background: white;
+      border-right: 1px solid var(--border);
+      overflow-y: auto; padding: 16px 12px;
+      flex-shrink: 0;
+    }
+    .nav-title { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-3); margin-bottom: 12px; padding: 0 4px; }
+    .q-nav-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 20px; }
+    .q-nav-btn {
+      width: 100%; aspect-ratio: 1;
+      border-radius: 7px; border: 1.5px solid var(--border);
+      background: white; font-family: var(--font);
+      font-size: 12px; font-weight: 500; color: var(--text-2);
+      cursor: pointer; transition: all 0.15s;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .q-nav-btn:hover { border-color: var(--secondary); color: var(--secondary); }
+    .q-nav-btn.current { background: var(--secondary); border-color: var(--secondary); color: white; font-weight: 600; }
+    .q-nav-btn.answered { background: var(--success-bg); border-color: var(--success); color: var(--success); }
+    .q-nav-btn.flagged { background: var(--warning-bg); border-color: var(--warning); color: var(--warning); }
+
+    .nav-legend { display: flex; flex-direction: column; gap: 7px; margin-top: 8px; }
+    .legend-item { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text-2); }
+    .legend-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+
+    /* ─── QUESTION AREA ─── */
+    .question-area { flex: 1; overflow-y: auto; padding: 28px; max-width: 760px; }
+    .question-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 24px; }
+    .q-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-3); margin-bottom: 8px; }
+    .q-text { font-size: 16px; font-weight: 500; color: var(--text); line-height: 1.6; }
+    .q-points { display: flex; align-items: center; gap: 6px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; white-space: nowrap; flex-shrink: 0; margin-left: 20px; }
+    .q-pts-value { font-size: 16px; font-weight: 700; color: var(--secondary); }
+    .q-pts-label { font-size: 11px; color: var(--text-3); }
+
+    /* MCQ Options */
+    .options-list { display: flex; flex-direction: column; gap: 10px; margin-top: 24px; }
+    .option {
+      display: flex; align-items: center; gap: 14px;
+      padding: 14px 16px;
+      border: 2px solid var(--border); border-radius: 11px;
+      cursor: pointer; transition: all 0.15s;
+      background: white;
+    }
+    .option:hover { border-color: var(--secondary); background: var(--secondary-light); }
+    .option.selected { border-color: var(--secondary); background: var(--secondary-light); }
+    .option-radio {
+      width: 20px; height: 20px; border-radius: 50%;
+      border: 2px solid var(--border-2, #D4D1CB); flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.15s;
+    }
+    .option.selected .option-radio {
+      border-color: var(--secondary); background: var(--secondary);
+    }
+    .option-radio-inner { width: 8px; height: 8px; border-radius: 50%; background: white; display: none; }
+    .option.selected .option-radio-inner { display: block; }
+    .option-letter { font-size: 12px; font-weight: 700; color: var(--text-3); min-width: 20px; }
+    .option.selected .option-letter { color: var(--secondary); }
+    .option-text { font-size: 14px; color: var(--text); line-height: 1.5; }
+
+    /* Open question textarea */
+    .open-answer {
+      width: 100%; min-height: 180px;
+      padding: 16px; margin-top: 24px;
+      border: 2px solid var(--border); border-radius: 11px;
+      font-family: var(--font); font-size: 14px;
+      color: var(--text); line-height: 1.6; resize: vertical;
+      outline: none; transition: border-color 0.15s;
+      user-select: text; -webkit-user-select: text;
+    }
+    .open-answer:focus { border-color: var(--secondary); }
+    .word-count { font-size: 11px; color: var(--text-3); text-align: right; margin-top: 6px; }
+
+    /* Navigation buttons */
+    .question-footer {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--border);
+    }
+    .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; border-radius: 10px; font-family: var(--font); font-size: 13px; font-weight: 500; cursor: pointer; border: 1px solid var(--border); background: white; transition: all 0.15s; }
+    .btn:hover { background: var(--bg); }
+    .btn-primary { background: var(--secondary); color: white; border-color: var(--secondary); }
+    .btn-primary:hover { background: var(--secondary-dark, #0F3347); }
+    .btn-flag { background: var(--warning-bg); color: var(--warning); border-color: var(--warning); }
+    .btn-submit { background: var(--brand); color: white; border-color: var(--brand); }
+    .btn-submit:hover { background: var(--brand-dark); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .q-progress {
+      display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--text-2);
+    }
+    .q-progress-bar { width: 120px; height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; }
+    .q-progress-fill { height: 100%; background: var(--success); border-radius: 3px; transition: width 0.3s; }
+
+    /* ─── ALERT MODAL ─── */
+    .alert-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 999; display: none; align-items: center; justify-content: center; }
+    .alert-overlay.show { display: flex; }
+    .alert-box { background: white; border-radius: 16px; padding: 28px; max-width: 400px; width: 90%; box-shadow: 0 16px 40px rgba(0,0,0,0.2); }
+    .alert-icon { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 24px; margin-bottom: 16px; }
+    .alert-title { font-size: 18px; font-weight: 700; margin-bottom: 8px; }
+    .alert-text { font-size: 13px; color: var(--text-2); line-height: 1.6; margin-bottom: 20px; }
+    .alert-actions { display: flex; gap: 10px; }
+
+    /* ─── PROCTORING WARN ─── */
+    .proctoring-toast {
+      position: fixed; bottom: 24px; right: 24px;
+      background: #1C1917; color: white;
+      border-radius: 12px; padding: 14px 18px;
+      display: flex; align-items: center; gap: 12px;
+      font-size: 13px; z-index: 200; max-width: 340px;
+      transform: translateX(120%); transition: transform 0.3s ease;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+    }
+    .proctoring-toast.show { transform: translateX(0); }
+    .toast-icon { font-size: 18px; }
+    .toast-close { margin-left: auto; cursor: pointer; opacity: 0.6; }
+
+    /* ─── SUBMIT CONFIRM ─── */
+    .submit-confirm { background: var(--brand-light); border: 1px solid rgba(200,92,56,0.25); border-radius: 12px; padding: 16px; margin-top: 24px; display: none; }
+    .submit-confirm.show { display: block; }
+  </style>
+</head>
+<body>
+
+<!-- EXAM TOPBAR -->
+<div class="exam-topbar">
+  <div class="exam-brand">
+    <div class="exam-brand-icon">
+      <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
+        <path d="M2 16L10 4L18 16H2Z" fill="white" opacity="0.9"/>
+        <rect x="7.5" y="11" width="5" height="6" rx="0.8" fill="white" opacity="0.7"/>
+      </svg>
+    </div>
+    <span class="exam-brand-text">Acadix</span>
+  </div>
+
+  <div class="exam-info">
+    <div class="exam-name">Mathématiques — Partiel Semestre 1</div>
+    <div class="exam-sub">Terminale A · Prof. Gbagbo · 7 questions · 20 points</div>
+  </div>
+
+  <div class="exam-meta">
+    <div class="save-indicator">
+      <div class="save-dot" id="saveDot"></div>
+      <span id="saveText">Sauvegardé</span>
+    </div>
+    <div class="timer-box">
+      <div class="timer-dot" id="timerDot"></div>
+      <div>
+        <div class="timer-display" id="timerDisplay">01:47:23</div>
+        <div class="timer-label">Temps restant</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN LAYOUT -->
+<div class="exam-layout">
+
+  <!-- Question navigator -->
+  <div class="question-nav">
+    <div class="nav-title">Questions</div>
+    <div class="q-nav-grid" id="questionNav">
+      <button class="q-nav-btn current" onclick="goToQuestion(1)">1</button>
+      <button class="q-nav-btn answered" onclick="goToQuestion(2)">2</button>
+      <button class="q-nav-btn answered" onclick="goToQuestion(3)">3</button>
+      <button class="q-nav-btn flagged" onclick="goToQuestion(4)">4</button>
+      <button class="q-nav-btn" onclick="goToQuestion(5)">5</button>
+      <button class="q-nav-btn" onclick="goToQuestion(6)">6</button>
+      <button class="q-nav-btn" onclick="goToQuestion(7)">7</button>
+    </div>
+
+    <div class="nav-legend">
+      <div class="legend-item">
+        <div class="legend-dot" style="background:var(--secondary-light); border:1.5px solid var(--secondary)"></div>
+        En cours
+      </div>
+      <div class="legend-item">
+        <div class="legend-dot" style="background:var(--success-bg); border:1.5px solid var(--success)"></div>
+        Répondu
+      </div>
+      <div class="legend-item">
+        <div class="legend-dot" style="background:var(--warning-bg); border:1.5px solid var(--warning)"></div>
+        Marqué
+      </div>
+      <div class="legend-item">
+        <div class="legend-dot" style="background:white; border:1.5px solid var(--border)"></div>
+        Non répondu
+      </div>
+    </div>
+
+    <div style="margin-top: 20px; padding: 12px; background: var(--bg); border-radius: 10px; text-align: center;">
+      <div style="font-size: 22px; font-weight: 700; color: var(--success)">3/7</div>
+      <div style="font-size: 11px; color: var(--text-3)">Répondues</div>
+    </div>
+  </div>
+
+  <!-- Question content -->
+  <div class="question-area no-select">
+
+    <!-- Question header -->
+    <div class="question-header">
+      <div>
+        <div class="q-label">Question 1 · QCM</div>
+        <div class="q-text">Quelle est la dérivée de la fonction f(x) = x³ + 2x² − 5x + 1 ?</div>
+      </div>
+      <div class="q-points">
+        <div class="q-pts-value">4</div>
+        <div class="q-pts-label">pts</div>
+      </div>
+    </div>
+
+    <!-- Options -->
+    <div class="options-list" id="optionsList">
+      <div class="option" onclick="selectOption(this, 'A')">
+        <div class="option-radio"><div class="option-radio-inner"></div></div>
+        <div class="option-letter">A</div>
+        <div class="option-text">f'(x) = 3x + 4x − 5</div>
+      </div>
+      <div class="option selected" onclick="selectOption(this, 'B')">
+        <div class="option-radio"><div class="option-radio-inner"></div></div>
+        <div class="option-letter">B</div>
+        <div class="option-text">f'(x) = 3x² + 4x − 5</div>
+      </div>
+      <div class="option" onclick="selectOption(this, 'C')">
+        <div class="option-radio"><div class="option-radio-inner"></div></div>
+        <div class="option-letter">C</div>
+        <div class="option-text">f'(x) = 3x² + 2x − 5</div>
+      </div>
+      <div class="option" onclick="selectOption(this, 'D')">
+        <div class="option-radio"><div class="option-radio-inner"></div></div>
+        <div class="option-letter">D</div>
+        <div class="option-text">f'(x) = x³ + 4x − 5</div>
+      </div>
+    </div>
+
+    <!-- Question navigation footer -->
+    <div class="question-footer">
+      <button class="btn" onclick="prevQuestion()" disabled id="prevBtn">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M10 4L6 8l4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Précédent
+      </button>
+
+      <div class="q-progress">
+        <span>Progression : 3/7</span>
+        <div class="q-progress-bar"><div class="q-progress-fill" style="width: 42.8%"></div></div>
+        <span>43%</span>
+      </div>
+
+      <div style="display:flex; gap:10px;">
+        <button class="btn btn-flag" onclick="flagQuestion()">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3 2v13M3 2h8l-2 4 2 4H3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Marquer
+        </button>
+        <button class="btn btn-primary" onclick="nextQuestion()" id="nextBtn">
+          Suivant
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M6 4l4 4-4 4" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Submit confirm section (shown on last question) -->
+    <div class="submit-confirm" id="submitConfirm">
+      <div style="font-size: 15px; font-weight: 600; color: var(--brand); margin-bottom: 8px;">⚠️ Soumettre l'examen</div>
+      <div style="font-size: 13px; color: var(--text-2); margin-bottom: 16px; line-height: 1.6;">Vous êtes sur le point de soumettre votre examen. Cette action est <strong>irréversible</strong>. Assurez-vous d'avoir répondu à toutes les questions.</div>
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <span style="font-size: 13px; color: var(--text-2)">Questions répondues :</span>
+        <span style="font-size: 13px; font-weight: 600;">3 / 7</span>
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+        <span style="font-size: 13px; color: var(--text-2)">Questions marquées :</span>
+        <span style="font-size: 13px; font-weight: 600; color: var(--warning)">1 (à revoir)</span>
+      </div>
+      <button class="btn btn-submit" onclick="submitExam()" style="width:100%; justify-content:center; padding:12px;">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 8l4 4 8-8" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Confirmer la soumission
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<!-- Proctoring warning toast -->
+<div class="proctoring-toast" id="proctoringToast">
+  <div class="toast-icon">⚠️</div>
+  <div>
+    <div style="font-weight:600; margin-bottom:2px;">Comportement suspect détecté</div>
+    <div style="font-size:12px; opacity:0.75" id="toastMessage">Vous avez quitté l'onglet. Cet événement a été enregistré.</div>
+  </div>
+  <div class="toast-close" onclick="hideToast()">✕</div>
+</div>
+
+<!-- Submit confirmation modal -->
+<div class="alert-overlay" id="submitModal">
+  <div class="alert-box">
+    <div class="alert-icon" style="background:var(--success-bg)">✓</div>
+    <div class="alert-title">Examen soumis avec succès</div>
+    <div class="alert-text">Votre copie a été transmise à M. Gbagbo. Les résultats seront disponibles dès la correction effectuée.<br><br><strong>Référence :</strong> EXAM-2025-0127-001<br><strong>Soumis le :</strong> 27 jan. 2025 à 09h47</div>
+    <div class="alert-actions">
+      <button class="btn btn-primary" style="flex:1; justify-content:center;" onclick="location.href='/dashboard/student'">
+        Retour au tableau de bord
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ─── TIMER ───────────────────────────────────────────────────────────────────
+  let totalSeconds = 6443; // 1h47m23s
+  const timerDisplay = document.getElementById('timerDisplay');
+  const timerDot = document.getElementById('timerDot');
+
+  function updateTimer() {
+    if (totalSeconds <= 0) {
+      autoSubmit();
+      return;
+    }
+    totalSeconds--;
+    const h = Math.floor(totalSeconds / 3600);
+    const m = Math.floor((totalSeconds % 3600) / 60);
+    const s = totalSeconds % 60;
+    timerDisplay.textContent = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+
+    if (totalSeconds < 300) { // < 5 min
+      timerDisplay.className = 'timer-display danger';
+      timerDot.className = 'timer-dot danger';
+    } else if (totalSeconds < 900) { // < 15 min
+      timerDisplay.className = 'timer-display warning';
+      timerDot.className = 'timer-dot warning';
+    }
+  }
+  setInterval(updateTimer, 1000);
+
+  // ─── AUTO-SAVE ────────────────────────────────────────────────────────────────
+  const saveDot = document.getElementById('saveDot');
+  const saveText = document.getElementById('saveText');
+
+  function triggerSave() {
+    saveDot.className = 'save-dot saving';
+    saveText.textContent = 'Sauvegarde...';
+    setTimeout(() => {
+      saveDot.className = 'save-dot';
+      saveText.textContent = 'Sauvegardé ' + new Date().toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'});
+    }, 800);
+  }
+  setInterval(triggerSave, 30000);
+
+  // ─── PROCTORING ──────────────────────────────────────────────────────────────
+  const messages = {
+    tab: "Vous avez quitté l'onglet. Cet événement a été enregistré.",
+    focus: "Changement de fenêtre détecté. Restez sur cette page.",
+    copy: "La copie de texte est désactivée pendant l'examen.",
+    fullscreen: "Vous avez quitté le mode plein écran.",
+  };
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) showToast(messages.tab);
+  });
+  window.addEventListener('blur', () => showToast(messages.focus));
+  document.addEventListener('copy', (e) => { e.preventDefault(); showToast(messages.copy); });
+  document.addEventListener('contextmenu', (e) => e.preventDefault());
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement) showToast(messages.fullscreen);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey && ['c','v','u','s'].includes(e.key.toLowerCase())) {
+      e.preventDefault();
+    }
+    if (e.key === 'F12') { e.preventDefault(); showToast("Les outils développeur sont désactivés."); }
+  });
+
+  let toastTimer;
+  function showToast(msg) {
+    document.getElementById('toastMessage').textContent = msg;
+    document.getElementById('proctoringToast').classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(hideToast, 4000);
+  }
+  function hideToast() {
+    document.getElementById('proctoringToast').classList.remove('show');
+  }
+
+  // ─── QUESTION NAVIGATION ─────────────────────────────────────────────────────
+  let currentQ = 1;
+  const totalQ = 7;
+
+  function goToQuestion(n) {
+    currentQ = n;
+    document.querySelectorAll('.q-nav-btn').forEach((btn, i) => {
+      if (i + 1 === n && !btn.classList.contains('answered') && !btn.classList.contains('flagged')) {
+        btn.className = 'q-nav-btn current';
+      } else if (i + 1 === n) {
+        btn.classList.add('current');
+      } else {
+        btn.classList.remove('current');
+      }
+    });
+    document.getElementById('prevBtn').disabled = n === 1;
+    if (n === totalQ) {
+      document.getElementById('submitConfirm').classList.add('show');
+      document.getElementById('nextBtn').style.display = 'none';
+    } else {
+      document.getElementById('submitConfirm').classList.remove('show');
+      document.getElementById('nextBtn').style.display = '';
+    }
+    triggerSave();
+  }
+
+  function nextQuestion() {
+    if (currentQ < totalQ) goToQuestion(currentQ + 1);
+  }
+  function prevQuestion() {
+    if (currentQ > 1) goToQuestion(currentQ - 1);
+  }
+
+  function selectOption(el, letter) {
+    document.querySelectorAll('.option').forEach(o => o.classList.remove('selected'));
+    el.classList.add('selected');
+    const navBtn = document.querySelectorAll('.q-nav-btn')[currentQ - 1];
+    navBtn.className = 'q-nav-btn answered';
+    triggerSave();
+  }
+
+  function flagQuestion() {
+    const navBtn = document.querySelectorAll('.q-nav-btn')[currentQ - 1];
+    navBtn.className = 'q-nav-btn flagged';
+  }
+
+  function submitExam() {
+    document.getElementById('submitModal').classList.add('show');
+  }
+
+  function autoSubmit() {
+    document.getElementById('timerDisplay').textContent = '00:00:00';
+    showToast("Temps écoulé. Votre copie a été soumise automatiquement.");
+    setTimeout(() => document.getElementById('submitModal').classList.add('show'), 2000);
+  }
+
+  // Prompt fullscreen on start
+  // document.documentElement.requestFullscreen().catch(() => {});
+</script>
+</body>
+</html>

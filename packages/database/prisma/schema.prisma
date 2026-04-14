@@ -1,0 +1,630 @@
+// packages/database/prisma/schema.prisma
+// Architecture Acadix — Permissions granulaires, base vide, production-ready
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ENUMS
+// ─────────────────────────────────────────────────────────────────────────────
+
+enum UserRole {
+  SUPER_ADMIN      // Équipe Acadix — accès plateforme entière
+  SCHOOL_DIRECTOR  // Directeur de l'établissement — accès total
+  SCHOOL_ADMIN     // Membre administration — accès selon permissions
+  TEACHER          // Professeur — accès ses classes/matières
+  STUDENT          // Élève — accès ses cours/examens
+}
+
+enum AccountStatus {
+  ACTIVE
+  INACTIVE
+  PENDING    // Email envoyé, compte pas encore activé
+  SUSPENDED
+}
+
+enum Permission {
+  // Administration
+  MANAGE_STAFF          // Créer/modifier membres administration
+  MANAGE_TEACHERS       // Créer/modifier professeurs
+  MANAGE_STUDENTS       // Créer/modifier élèves
+  MANAGE_CLASSES        // Créer/modifier classes
+  MANAGE_SUBJECTS       // Créer/modifier matières
+  MANAGE_TIMETABLE      // Gérer emploi du temps
+  // Académique
+  MANAGE_EXAMS          // Créer/gérer examens
+  MANAGE_GRADES         // Saisir/modifier notes
+  GENERATE_BULLETINS    // Générer bulletins
+  // Communication
+  SEND_ANNOUNCEMENTS    // Envoyer annonces à tous
+  MANAGE_CHANNELS       // Créer/gérer canaux messagerie
+  // Finance
+  MANAGE_BILLING        // Gérer abonnements/paiements
+  VIEW_REPORTS          // Voir rapports et statistiques
+  // Système
+  MANAGE_SETTINGS       // Paramètres établissement
+}
+
+enum ExamType {
+  QCM
+  OPEN_QUESTIONS
+  MIXED
+  ORAL
+}
+
+enum SessionStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  SUBMITTED
+  AUTO_SUBMITTED
+  SUSPENDED
+}
+
+enum AssignmentType {
+  HOMEWORK
+  PROJECT
+  EXPOSE
+  PRACTICAL
+}
+
+enum GradeType {
+  HOMEWORK
+  QUIZ
+  MIDTERM
+  FINAL
+  PROJECT
+  PARTICIPATION
+}
+
+enum ProctoringEventType {
+  TAB_SWITCH          // L'étudiant a changé d'onglet
+  WINDOW_BLUR         // La fenêtre a perdu le focus
+  FULLSCREEN_EXIT     // Sortie du mode plein écran
+  COPY_PASTE          // Tentative de copier/coller
+  RIGHT_CLICK         // Clic droit détecté
+  DEVTOOLS_OPEN       // Outils développeur ouverts
+  MULTIPLE_FACES      // Plusieurs visages détectés (si webcam activée)
+  NO_FACE             // Aucun visage détecté
+  SUSPICIOUS_ACTIVITY // Activité suspecte générique (action manuelle du prof)
+  DISCONNECT          // Déconnexion en cours d'examen
+  RECONNECT           // Reconnexion après déconnexion
+}
+
+enum ChannelType {
+  CLASS
+  SUBJECT
+  ANNOUNCEMENT
+  DIRECT
+}
+
+enum SubscriptionPlan {
+  STARTER
+  PRO
+  ENTERPRISE
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  SUSPENDED
+  CANCELLED
+  TRIAL
+  EXPIRED
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ÉTABLISSEMENTS
+// ─────────────────────────────────────────────────────────────────────────────
+
+model School {
+  id          String   @id @default(uuid())
+  name        String
+  subdomain   String   @unique
+  director_name String // Nom du directeur (obligatoire à la création)
+  address     String?
+  city        String?
+  country     String   @default("BJ")
+  phone       String?
+  email       String?
+  logo_url    String?
+  website     String?
+  active      Boolean  @default(true)
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+
+  users          User[]
+  staff_roles    StaffRole[]
+  classes        Class[]
+  subjects       Subject[]
+  academic_years AcademicYear[]
+  subscriptions  Subscription[]
+  channels       Channel[]
+
+  @@map("schools")
+}
+
+model AcademicYear {
+  id         String   @id @default(uuid())
+  school_id  String
+  name       String   // Ex: "2024-2025"
+  start_date DateTime
+  end_date   DateTime
+  is_current Boolean  @default(false)
+  created_at DateTime @default(now())
+
+  school  School  @relation(fields: [school_id], references: [id], onDelete: Cascade)
+  classes Class[]
+
+  @@unique([school_id, name])
+  @@map("academic_years")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// RÔLES ET PERMISSIONS GRANULAIRES
+// ─────────────────────────────────────────────────────────────────────────────
+
+// Un StaffRole = un rôle personnalisé dans un établissement (ex: "Secrétaire", "Censeur")
+model StaffRole {
+  id          String       @id @default(uuid())
+  school_id   String
+  name        String       // Ex: "Secrétaire de direction"
+  description String?
+  permissions Permission[] // Liste des permissions accordées
+  created_at  DateTime     @default(now())
+  updated_at  DateTime     @updatedAt
+
+  school School @relation(fields: [school_id], references: [id], onDelete: Cascade)
+  users  User[]
+
+  @@unique([school_id, name])
+  @@map("staff_roles")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// UTILISATEURS
+// ─────────────────────────────────────────────────────────────────────────────
+
+model User {
+  id            String        @id @default(uuid())
+  school_id     String?
+  staff_role_id String?       // Rôle admin personnalisé (SCHOOL_ADMIN seulement)
+  email         String        @unique
+  password_hash String?
+  first_name    String
+  last_name     String
+  phone         String?
+  avatar_url    String?
+  role          UserRole
+  status        AccountStatus @default(PENDING)
+  // Metadata pour traçabilité
+  created_by    String?       // ID de l'admin qui a créé ce compte
+  invited_at    DateTime?     // Quand l'invitation a été envoyée
+  activated_at  DateTime?     // Quand le compte a été activé
+  last_seen_at  DateTime?
+  created_at    DateTime      @default(now())
+  updated_at    DateTime      @updatedAt
+
+  school     School?    @relation(fields: [school_id], references: [id], onDelete: SetNull)
+  staff_role StaffRole? @relation(fields: [staff_role_id], references: [id], onDelete: SetNull)
+
+  // Relations académiques
+  enrollments      Enrollment[]
+  teacher_subjects TeacherSubject[]
+  assignments      Assignment[]
+  submissions      Submission[]
+  exam_sessions    ExamSession[]
+  grades           Grade[]
+  messages         Message[]
+  notifications    Notification[]
+  channel_members  ChannelMember[]
+  sent_invitations Invitation[] @relation("InvitationSender")
+
+  @@index([school_id, role])
+  @@index([email])
+  @@map("users")
+}
+
+// Invitations envoyées par email (professeurs / élèves / admin)
+model Invitation {
+  id          String   @id @default(uuid())
+  school_id   String
+  email       String
+  role        UserRole
+  token       String   @unique @default(uuid())
+  sent_by     String   // ID de l'admin
+  sent_at     DateTime @default(now())
+  expires_at  DateTime
+  accepted_at DateTime?
+  metadata    Json?    // Données pré-remplies (nom, classe assignée, etc.)
+
+  sender User @relation("InvitationSender", fields: [sent_by], references: [id])
+
+  @@index([token])
+  @@index([email, school_id])
+  @@map("invitations")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// STRUCTURE ACADÉMIQUE
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Class {
+  id               String   @id @default(uuid())
+  school_id        String
+  academic_year_id String
+  name             String
+  level            String
+  track            String?
+  max_students     Int      @default(40)
+  created_at       DateTime @default(now())
+
+  school         School       @relation(fields: [school_id], references: [id], onDelete: Cascade)
+  academic_year  AcademicYear @relation(fields: [academic_year_id], references: [id])
+  enrollments    Enrollment[]
+  channels       Channel[]
+  class_subjects ClassSubject[]
+  bulletins      Bulletin[]
+
+  @@unique([school_id, academic_year_id, name])
+  @@map("classes")
+}
+
+model Subject {
+  id          String   @id @default(uuid())
+  school_id   String
+  name        String
+  code        String?
+  coefficient Int      @default(1)
+  description String?
+  created_at  DateTime @default(now())
+
+  school           School          @relation(fields: [school_id], references: [id], onDelete: Cascade)
+  teacher_subjects TeacherSubject[]
+  class_subjects   ClassSubject[]
+  assignments      Assignment[]
+  exams            Exam[]
+  grades           Grade[]
+
+  @@unique([school_id, code])
+  @@map("subjects")
+}
+
+model ClassSubject {
+  id         String  @id @default(uuid())
+  class_id   String
+  subject_id String
+  teacher_id String?
+
+  class   Class   @relation(fields: [class_id], references: [id], onDelete: Cascade)
+  subject Subject @relation(fields: [subject_id], references: [id])
+
+  @@unique([class_id, subject_id])
+  @@map("class_subjects")
+}
+
+model TeacherSubject {
+  id         String  @id @default(uuid())
+  teacher_id String
+  subject_id String
+  class_id   String?
+
+  teacher User    @relation(fields: [teacher_id], references: [id])
+  subject Subject @relation(fields: [subject_id], references: [id])
+
+  @@unique([teacher_id, subject_id, class_id])
+  @@map("teacher_subjects")
+}
+
+model Enrollment {
+  id             String   @id @default(uuid())
+  student_id     String
+  class_id       String
+  enrolled_at    DateTime @default(now())
+  student_number String?
+
+  student User  @relation(fields: [student_id], references: [id])
+  class   Class @relation(fields: [class_id], references: [id], onDelete: Cascade)
+
+  @@unique([student_id, class_id])
+  @@index([class_id])
+  @@map("enrollments")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// DEVOIRS
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Assignment {
+  id          String         @id @default(uuid())
+  subject_id  String
+  class_id    String?
+  teacher_id  String
+  title       String
+  description String?
+  type        AssignmentType @default(HOMEWORK)
+  due_date    DateTime
+  max_score   Float          @default(20)
+  allow_late  Boolean        @default(false)
+  file_url    String?
+  created_at  DateTime       @default(now())
+  updated_at  DateTime       @updatedAt
+
+  subject     Subject      @relation(fields: [subject_id], references: [id])
+  teacher     User         @relation(fields: [teacher_id], references: [id])
+  submissions Submission[]
+
+  @@index([subject_id, due_date])
+  @@map("assignments")
+}
+
+model Submission {
+  id            String   @id @default(uuid())
+  assignment_id String
+  student_id    String
+  file_url      String?
+  content       String?
+  submitted_at  DateTime @default(now())
+  is_late       Boolean  @default(false)
+  status        String   @default("SUBMITTED")
+
+  assignment Assignment @relation(fields: [assignment_id], references: [id], onDelete: Cascade)
+  student    User       @relation(fields: [student_id], references: [id])
+  grade      Grade?
+
+  @@unique([assignment_id, student_id])
+  @@map("submissions")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// EXAMENS
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Exam {
+  id                       String   @id @default(uuid())
+  subject_id               String
+  class_id                 String?
+  teacher_id               String
+  title                    String
+  type                     ExamType
+  instructions             String?
+  duration_min             Int
+  total_points             Float    @default(20)
+  opens_at                 DateTime
+  closes_at                DateTime
+  shuffle_questions        Boolean  @default(false)
+  show_results_immediately Boolean  @default(false)
+  proctoring_enabled       Boolean  @default(true)
+  max_warnings             Int      @default(5)
+  created_at               DateTime @default(now())
+  updated_at               DateTime @updatedAt
+
+  subject   Subject       @relation(fields: [subject_id], references: [id])
+  questions Question[]
+  sessions  ExamSession[]
+
+  @@index([subject_id, opens_at])
+  @@map("exams")
+}
+
+model Question {
+  id          String  @id @default(uuid())
+  exam_id     String
+  text        String
+  type        String
+  points      Float   @default(1)
+  order       Int
+  explanation String?
+  file_url    String?
+
+  exam    Exam     @relation(fields: [exam_id], references: [id], onDelete: Cascade)
+  options Option[]
+  answers Answer[]
+
+  @@index([exam_id, order])
+  @@map("questions")
+}
+
+model Option {
+  id          String  @id @default(uuid())
+  question_id String
+  text        String
+  is_correct  Boolean @default(false)
+  order       Int
+
+  question Question @relation(fields: [question_id], references: [id], onDelete: Cascade)
+
+  @@map("options")
+}
+
+model ExamSession {
+  id            String        @id @default(uuid())
+  exam_id       String
+  student_id    String
+  status        SessionStatus @default(NOT_STARTED)
+  started_at    DateTime?
+  submitted_at  DateTime?
+  score         Float?
+  ip_address    String?
+  user_agent    String?
+  warning_count Int           @default(0)
+
+  exam    Exam @relation(fields: [exam_id], references: [id])
+  student User @relation(fields: [student_id], references: [id])
+  answers          Answer[]
+  proctoring_logs  ProctoringLog[]
+
+  @@unique([exam_id, student_id])
+  @@index([exam_id])
+  @@map("exam_sessions")
+}
+
+model Answer {
+  id              String    @id @default(uuid())
+  session_id      String
+  question_id     String
+  content         String?
+  option_ids      String[]
+  points_earned   Float?
+  auto_graded     Boolean   @default(false)
+  teacher_comment String?
+  graded_at       DateTime?
+
+  session  ExamSession @relation(fields: [session_id], references: [id], onDelete: Cascade)
+  question Question    @relation(fields: [question_id], references: [id])
+
+  @@unique([session_id, question_id])
+  @@map("answers")
+}
+
+model ProctoringLog {
+  id          String               @id @default(uuid())
+  session_id  String
+  event_type  ProctoringEventType
+  occurred_at DateTime             @default(now())
+  metadata    Json?                // Données contextuelles (ex: {url: "...", duration_ms: 1200})
+
+  session ExamSession @relation(fields: [session_id], references: [id], onDelete: Cascade)
+
+  @@index([session_id, occurred_at])
+  @@index([session_id, event_type])
+  @@map("proctoring_logs")
+}
+
+
+// ─────────────────────────────────────────────────────────────────────────────
+// NOTES & BULLETINS
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Grade {
+  id            String    @id @default(uuid())
+  student_id    String
+  subject_id    String
+  submission_id String?   @unique
+  value         Float
+  max_value     Float     @default(20)
+  coefficient   Float     @default(1)
+  type          GradeType
+  term          String
+  comment       String?
+  graded_by     String
+  graded_at     DateTime  @default(now())
+
+  student    User        @relation(fields: [student_id], references: [id])
+  subject    Subject     @relation(fields: [subject_id], references: [id])
+  submission Submission? @relation(fields: [submission_id], references: [id])
+
+  @@index([student_id, subject_id, term])
+  @@map("grades")
+}
+
+model Bulletin {
+  id                String   @id @default(uuid())
+  student_id        String
+  class_id          String
+  academic_year_id  String
+  term              String
+  general_average   Float
+  rank              Int?
+  total_students    Int?
+  teacher_comment   String?
+  principal_comment String?
+  pdf_url           String?
+  generated_at      DateTime @default(now())
+
+  class Class @relation(fields: [class_id], references: [id])
+
+  @@unique([student_id, class_id, term])
+  @@map("bulletins")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// MESSAGERIE
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Channel {
+  id         String      @id @default(uuid())
+  school_id  String
+  class_id   String?
+  name       String
+  type       ChannelType
+  created_by String?
+  created_at DateTime    @default(now())
+
+  school   School          @relation(fields: [school_id], references: [id], onDelete: Cascade)
+  class    Class?          @relation(fields: [class_id], references: [id])
+  messages Message[]
+  members  ChannelMember[]
+
+  @@map("channels")
+}
+
+model ChannelMember {
+  id         String    @id @default(uuid())
+  channel_id String
+  user_id    String
+  joined_at  DateTime  @default(now())
+  last_read  DateTime?
+
+  channel Channel @relation(fields: [channel_id], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [user_id], references: [id])
+
+  @@unique([channel_id, user_id])
+  @@map("channel_members")
+}
+
+model Message {
+  id         String    @id @default(uuid())
+  sender_id  String
+  channel_id String
+  content    String
+  file_url   String?
+  edited_at  DateTime?
+  sent_at    DateTime  @default(now())
+
+  sender  User    @relation(fields: [sender_id], references: [id])
+  channel Channel @relation(fields: [channel_id], references: [id], onDelete: Cascade)
+
+  @@index([channel_id, sent_at])
+  @@map("messages")
+}
+
+model Notification {
+  id         String   @id @default(uuid())
+  user_id    String
+  title      String
+  body       String
+  type       String
+  read       Boolean  @default(false)
+  data       Json?
+  created_at DateTime @default(now())
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id, read])
+  @@map("notifications")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ABONNEMENTS
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Subscription {
+  id            String             @id @default(uuid())
+  school_id     String
+  plan          SubscriptionPlan
+  status        SubscriptionStatus @default(TRIAL)
+  started_at    DateTime           @default(now())
+  expires_at    DateTime
+  stripe_sub_id String?
+  created_at    DateTime           @default(now())
+  updated_at    DateTime           @updatedAt
+
+  school School @relation(fields: [school_id], references: [id], onDelete: Cascade)
+
+  @@map("subscriptions")
+}

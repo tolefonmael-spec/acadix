@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Acadix — Guide d'installation</title>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{
+      --bg:#0F0E0C;--card:#1C1917;--card2:#242220;
+      --text:#F5F4F1;--text2:#A8A29E;--text3:#57534E;
+      --border:#2C2A27;--border2:#3C3836;
+      --brand:#C85C38;--brand-light:rgba(200,92,56,0.15);
+      --secondary:#1B4F6B;
+      --success:#4CAF50;--success-bg:rgba(76,175,80,0.12);
+      --warning:#FFB300;--warning-bg:rgba(255,179,0,0.12);
+      --info:#42A5F5;--info-bg:rgba(66,165,245,0.12);
+      --font:'Sora',sans-serif;--mono:'JetBrains Mono',monospace;
+    }
+    body{font-family:var(--font);background:var(--bg);color:var(--text);line-height:1.6;font-size:14px}
+    a{color:var(--brand);text-decoration:none}
+    a:hover{text-decoration:underline}
+
+    .page{max-width:900px;margin:0 auto;padding:40px 24px 80px}
+
+    /* Header */
+    .hero{text-align:center;padding:48px 0 40px;border-bottom:1px solid var(--border);margin-bottom:40px}
+    .hero-badge{display:inline-flex;align-items:center;gap:8px;background:var(--brand-light);border:1px solid rgba(200,92,56,0.3);border-radius:100px;padding:6px 16px;font-size:12px;font-weight:600;color:var(--brand);margin-bottom:16px}
+    .hero h1{font-size:36px;font-weight:700;letter-spacing:-0.8px;margin-bottom:8px}
+    .hero p{font-size:16px;color:var(--text2);max-width:600px;margin:0 auto}
+
+    /* Progress nav */
+    .progress-nav{display:flex;gap:0;margin-bottom:40px;border:1px solid var(--border);border-radius:12px;overflow:hidden}
+    .step-nav{flex:1;padding:14px 8px;text-align:center;cursor:pointer;transition:all 0.15s;font-size:12px;font-weight:500;color:var(--text3);border-right:1px solid var(--border)}
+    .step-nav:last-child{border-right:none}
+    .step-nav:hover{background:var(--card);color:var(--text2)}
+    .step-nav.active{background:var(--brand-light);color:var(--brand);font-weight:600}
+    .step-nav.done{background:var(--success-bg);color:var(--success)}
+    .step-num{display:block;font-size:18px;font-weight:700;margin-bottom:2px;font-family:var(--mono)}
+
+    /* Sections */
+    .section{display:none;animation:fadeIn 0.3s ease}
+    .section.active{display:block}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+    .section-header{margin-bottom:28px}
+    .section-tag{display:inline-block;background:var(--brand-light);color:var(--brand);font-size:11px;font-weight:700;padding:3px 10px;border-radius:100px;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px}
+    .section-title{font-size:24px;font-weight:700;letter-spacing:-0.4px;margin-bottom:6px}
+    .section-desc{font-size:14px;color:var(--text2)}
+
+    /* Steps */
+    .step-block{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px 24px;margin-bottom:16px;position:relative}
+    .step-block:hover{border-color:var(--border2)}
+    .step-number{position:absolute;top:20px;left:24px;width:28px;height:28px;background:var(--brand);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:white;flex-shrink:0}
+    .step-content{padding-left:44px}
+    .step-title{font-size:14px;font-weight:600;color:var(--text);margin-bottom:4px}
+    .step-desc{font-size:13px;color:var(--text2);margin-bottom:12px;line-height:1.6}
+
+    /* Code blocks */
+    .code-block{position:relative;background:#0A0908;border:1px solid var(--border);border-radius:10px;padding:14px 16px;font-family:var(--mono);font-size:13px;color:#E8E6E1;overflow-x:auto;line-height:1.7;margin-top:8px}
+    .code-block .comment{color:var(--text3)}
+    .code-block .cmd{color:#4CAF50}
+    .code-block .str{color:#FFB300}
+    .code-block .kw{color:#42A5F5}
+    .copy-btn{position:absolute;top:10px;right:10px;background:var(--card2);border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:11px;color:var(--text2);cursor:pointer;transition:all 0.15s;font-family:var(--font)}
+    .copy-btn:hover{background:var(--border2);color:var(--text)}
+    .copy-btn.copied{background:var(--success-bg);color:var(--success);border-color:var(--success)}
+
+    /* Info boxes */
+    .info-box{display:flex;gap:12px;padding:14px 16px;border-radius:10px;margin-bottom:16px;font-size:13px;line-height:1.6}
+    .info-box.tip{background:var(--info-bg);border:1px solid rgba(66,165,245,0.25)}
+    .info-box.warn{background:var(--warning-bg);border:1px solid rgba(255,179,0,0.25)}
+    .info-box.ok{background:var(--success-bg);border:1px solid rgba(76,175,80,0.25)}
+    .info-box.note{background:var(--brand-light);border:1px solid rgba(200,92,56,0.25)}
+    .info-icon{font-size:16px;flex-shrink:0;margin-top:1px}
+    .info-content strong{color:var(--text)}
+
+    /* File tree */
+    .tree{background:#0A0908;border:1px solid var(--border);border-radius:10px;padding:16px;font-family:var(--mono);font-size:12px;line-height:1.9;overflow-x:auto}
+    .tree .dir{color:#42A5F5;font-weight:500}
+    .tree .file{color:#A8A29E}
+    .tree .service{color:#4CAF50;font-weight:500}
+    .tree .comment{color:var(--text3)}
+
+    /* Checklist */
+    .checklist{display:flex;flex-direction:column;gap:8px}
+    .check-item{display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--card);border:1px solid var(--border);border-radius:10px;cursor:pointer;transition:all 0.15s}
+    .check-item:hover{border-color:var(--border2)}
+    .check-item.checked{background:var(--success-bg);border-color:rgba(76,175,80,0.3)}
+    .check-box{width:20px;height:20px;border-radius:6px;border:1.5px solid var(--border2);flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all 0.15s}
+    .check-item.checked .check-box{background:var(--success);border-color:var(--success)}
+    .check-label{font-size:13px;font-weight:500}
+    .check-item.checked .check-label{color:var(--success)}
+
+    /* Navigation buttons */
+    .nav-buttons{display:flex;justify-content:space-between;margin-top:32px;padding-top:20px;border-top:1px solid var(--border)}
+    .nav-btn{display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border-radius:10px;font-family:var(--font);font-size:13px;font-weight:500;cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--text2);transition:all 0.15s}
+    .nav-btn:hover{background:var(--card2);color:var(--text)}
+    .nav-btn.primary{background:var(--brand);color:white;border-color:var(--brand)}
+    .nav-btn.primary:hover{background:#A0451F}
+    .nav-btn:disabled{opacity:0.4;cursor:not-allowed}
+
+    /* Port table */
+    .port-table{width:100%;border-collapse:collapse;background:var(--card);border-radius:10px;overflow:hidden;border:1px solid var(--border)}
+    .port-table th{padding:10px 16px;text-align:left;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.6px;color:var(--text3);background:var(--card2);border-bottom:1px solid var(--border)}
+    .port-table td{padding:12px 16px;border-bottom:1px solid var(--border);font-size:13px;vertical-align:middle}
+    .port-table tr:last-child td{border-bottom:none}
+    .port-badge{display:inline-block;background:#0A0908;color:#4CAF50;font-family:var(--mono);font-size:12px;padding:2px 8px;border-radius:5px;border:1px solid var(--border)}
+    .status-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px}
+    .status-dot.green{background:var(--success)}
+    .status-dot.blue{background:var(--info)}
+
+    /* Preview links */
+    .preview-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+    .preview-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;cursor:pointer;transition:all 0.2s;text-decoration:none;display:block}
+    .preview-card:hover{border-color:var(--brand);transform:translateY(-2px)}
+    .preview-emoji{font-size:24px;margin-bottom:8px}
+    .preview-name{font-size:13px;font-weight:600;color:var(--text);margin-bottom:4px}
+    .preview-url{font-size:11px;color:var(--text3);font-family:var(--mono)}
+
+    /* Responsive */
+    @media(max-width:600px){
+      .progress-nav{flex-wrap:wrap}
+      .step-nav{min-width:33%}
+      .preview-grid{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <!-- Hero -->
+  <div class="hero">
+    <div class="hero-badge">🇧🇯 Acadix Platform</div>
+    <h1>Guide d'installation</h1>
+    <p>De zéro à la plateforme qui tourne en local en ~15 minutes</p>
+  </div>
+
+  <!-- Progress nav -->
+  <div class="progress-nav" id="progressNav">
+    <div class="step-nav active" onclick="goTo(0)"><span class="step-num">01</span>Prérequis</div>
+    <div class="step-nav" onclick="goTo(1)"><span class="step-num">02</span>Cloner</div>
+    <div class="step-nav" onclick="goTo(2)"><span class="step-num">03</span>Docker</div>
+    <div class="step-nav" onclick="goTo(3)"><span class="step-num">04</span>Base de données</div>
+    <div class="step-nav" onclick="goTo(4)"><span class="step-num">05</span>Services</div>
+    <div class="step-nav" onclick="goTo(5)"><span class="step-num">06</span>Visualiser</div>
+  </div>
+
+  <!-- ═══════════════════ STEP 0 — PRÉREQUIS ═══════════════════ -->
+  <div class="section active" id="section-0">
+    <div class="section-header">
+      <div class="section-tag">Étape 01</div>
+      <div class="section-title">Vérifier les prérequis</div>
+      <div class="section-desc">Tout ce qu'il faut avoir installé sur ta machine avant de commencer.</div>
+    </div>
+
+    <div class="info-box note">
+      <span class="info-icon">💡</span>
+      <div class="info-content">Ces outils doivent être installés <strong>avant</strong> de continuer. Clique sur chaque item une fois vérifié.</div>
+    </div>
+
+    <div class="checklist">
+      <div class="check-item" onclick="toggleCheck(this)">
+        <div class="check-box">✓</div>
+        <div>
+          <div class="check-label">Node.js ≥ 20 installé</div>
+          <div style="font-size:11px;color:var(--text3);margin-top:2px">Vérifier : <code style="font-family:var(--mono);color:var(--info)">node --version</code> → doit afficher v20.x.x ou supérieur</div>
+        </div>
+      </div>
+      <div class="check-item" onclick="toggleCheck(this)">
+        <div class="check-box">✓</div>
+        <div>
+          <div class="check-label">npm ≥ 10 installé</div>
+          <div style="font-size:11px;color:var(--text3);margin-top:2px">Vérifier : <code style="font-family:var(--mono);color:var(--info)">npm --version</code> → doit afficher 10.x.x</div>
+        </div>
+      </div>
+      <div class="check-item" onclick="toggleCheck(this)">
+        <div class="check-box">✓</div>
+        <div>
+          <div class="check-label">Docker Desktop installé et démarré</div>
+          <div style="font-size:11px;color:var(--text3);margin-top:2px">Vérifier : <code style="font-family:var(--mono);color:var(--info)">docker --version</code> et l'icône Docker visible dans la barre système</div>
+        </div>
+      </div>
+      <div class="check-item" onclick="toggleCheck(this)">
+        <div class="check-box">✓</div>
+        <div>
+          <div class="check-label">Git installé</div>
+          <div style="font-size:11px;color:var(--text3);margin-top:2px">Vérifier : <code style="font-family:var(--mono);color:var(--info)">git --version</code></div>
+        </div>
+      </div>
+      <div class="check-item" onclick="toggleCheck(this)">
+        <div class="check-box">✓</div>
+        <div>
+          <div class="check-label">VS Code ou tout éditeur installé (recommandé)</div>
+          <div style="font-size:11px;color:var(--text3);margin-top:2px">Facultatif mais recommandé pour explorer le code</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-box tip" style="margin-top:20px">
+      <span class="info-icon">📦</span>
+      <div class="info-content"><strong>Pas de Node.js ?</strong> Télécharge-le sur <a href="https://nodejs.org" target="_blank">nodejs.org</a> — prends la version LTS.<br>
+      <strong>Pas de Docker ?</strong> Télécharge Docker Desktop sur <a href="https://www.docker.com/products/docker-desktop" target="_blank">docker.com</a></div>
+    </div>
+
+    <div class="nav-buttons">
+      <button class="nav-btn" disabled>← Précédent</button>
+      <button class="nav-btn primary" onclick="goTo(1)">Prérequis OK — Continuer →</button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════ STEP 1 — CLONER ═══════════════════ -->
+  <div class="section" id="section-1">
+    <div class="section-header">
+      <div class="section-tag">Étape 02</div>
+      <div class="section-title">Récupérer le projet</div>
+      <div class="section-desc">Tu as reçu un dossier <code style="font-family:var(--mono);color:var(--brand)">acadix/</code> complet. Voici comment le mettre en place.</div>
+    </div>
+
+    <div class="step-block">
+      <div class="step-number">1</div>
+      <div class="step-content">
+        <div class="step-title">Copier le dossier acadix/ à l'emplacement de ton choix</div>
+        <div class="step-desc">Par exemple sur le bureau ou dans <code style="font-family:var(--mono)">~/Projects/</code>. La structure attendue :</div>
+        <div class="tree">
+<span class="dir">acadix/</span>
+├── <span class="dir">apps/</span>
+│   └── <span class="dir">web/</span>              <span class="comment"># Frontend HTML/CSS (pages déjà prêtes)</span>
+├── <span class="dir">services/</span>
+│   ├── <span class="service">auth-service/</span>      <span class="comment"># :3001</span>
+│   ├── <span class="service">academic-service/</span>  <span class="comment"># :3002</span>
+│   ├── <span class="service">exam-service/</span>      <span class="comment"># :3003</span>
+│   ├── <span class="service">grading-service/</span>   <span class="comment"># :3004</span>
+│   ├── <span class="service">assignment-service/</span><span class="comment"># :3005</span>
+│   ├── <span class="service">messaging-service/</span> <span class="comment"># :3006</span>
+│   └── <span class="service">billing-service/</span>   <span class="comment"># :3007</span>
+├── <span class="dir">packages/</span>
+│   ├── <span class="dir">database/</span>          <span class="comment"># Prisma schema + seed</span>
+│   ├── <span class="dir">utils/</span>             <span class="comment"># Helpers partagés</span>
+│   └── <span class="dir">shared-types/</span>      <span class="comment"># Types TypeScript</span>
+├── <span class="dir">infrastructure/</span>
+│   └── <span class="dir">docker/</span>            <span class="comment"># docker-compose.yml + nginx</span>
+├── <span class="dir">docs/</span>               <span class="comment"># Documentation + architecture</span>
+├── <span class="file">package.json</span>
+├── <span class="file">tsconfig.base.json</span>
+└── <span class="file">.env.example</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-block">
+      <div class="step-number">2</div>
+      <div class="step-content">
+        <div class="step-title">Ouvrir un terminal dans le dossier acadix/</div>
+        <div class="step-desc">Sur Mac : clic droit sur le dossier → "Nouveau terminal". Sur Windows : <code style="font-family:var(--mono)">Shift+clic droit</code> → "Ouvrir PowerShell ici"</div>
+        <div class="code-block">
+<button class="copy-btn" onclick="copyCode(this)">Copier</button>
+<span class="comment"># Vérifier qu'on est au bon endroit</span>
+<span class="cmd">cd</span> /chemin/vers/acadix
+<span class="cmd">ls</span>   <span class="comment"># Doit afficher : apps  services  packages  infrastructure  package.json</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-block">
+      <div class="step-number">3</div>
+      <div class="step-content">
+        <div class="step-title">Créer le fichier de configuration local</div>
+        <div class="step-desc">On copie le modèle .env.example pour créer le fichier de config de développement :</div>
+        <div class="code-block">
+<button class="copy-btn" onclick="copyCode(this)">Copier</button>
+<span class="comment"># Mac / Linux</span>
+<span class="cmd">cp</span> .env.example .env.local
+
+<span class="comment"># Windows (PowerShell)</span>
+<span class="cmd">copy</span> .env.example .env.local
+        </div>
+        <div class="info-box tip" style="margin-top:12px">
+          <span class="info-icon">✅</span>
+          <div class="info-content">Pour le développement local, <strong>pas besoin de modifier</strong> le .env.local — les valeurs par défaut pointent vers Docker.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="nav-buttons">
+      <button class="nav-btn" onclick="goTo(0)">← Précédent</button>
+      <button class="nav-btn primary" onclick="goTo(2)">Dossier prêt — Continuer →</button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════ STEP 2 — DOCKER ═══════════════════ -->
+  <div class="section" id="section-2">
+    <div class="section-header">
+      <div class="section-tag">Étape 03</div>
+      <div class="section-title">Démarrer l'infrastructure Docker</div>
+      <div class="section-desc">Docker va lancer automatiquement PostgreSQL, Redis et MinIO (S3 local). Une seule commande.</div>
+    </div>
+
+    <div class="info-box warn">
+      <span class="info-icon">⚠️</span>
+      <div class="info-content"><strong>Docker Desktop doit être ouvert et démarré</strong> avant de lancer cette commande. Vérifie l'icône de la baleine Docker dans ta barre système.</div>
+    </div>
+
+    <div class="step-block">
+      <div class="step-number">1</div>
+      <div class="step-content">
+        <div class="step-title">Lancer tous les containers d'infrastructure</div>
+        <div class="step-desc">Cette commande démarre PostgreSQL (port 5432), Redis (port 6379) et MinIO (port 9000).</div>
+        <div class="code-block">
+<button class="copy-btn" onclick="copyCode(this)">Copier</button>
+<span class="cmd">docker compose</span> -f infrastructure/docker/docker-compose.yml up -d postgres redis minio
+        </div>
+        <div class="info-box tip" style="margin-top:12px">
+          <span class="info-icon">⏱️</span>
+          <div class="info-content">La <strong>première fois</strong>, Docker télécharge les images (~500 MB). Ça peut prendre 2-3 minutes selon ta connexion. Les fois suivantes c'est instantané.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-block">
+      <div class="step-number">2</div>
+      <div class="step-content">
+        <div class="step-title">Vérifier que les services sont bien démarrés</div>
+        <div class="code-block">
+<button class="copy-btn" onclick="copyCode(this)">Copier</button>
+<span class="cmd">docker compose</span> -f infrastructure/docker/docker-compose.yml ps
+<span class="comment">
+# Résultat attendu :
+# NAME                STATUS
+# acadix-postgres     Up (healthy)
+# acadix-redis        Up (healthy)
+# acadix-minio        Up</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-block">
+      <div class="step-number">3</div>
+      <div class="step-content">
+        <div class="step-title">Vérifier l'accès aux services</div>
+        <div class="code-block">
+<button class="copy-btn" onclick="copyCode(this)">Copier</button>
+<span class="comment"># Tester PostgreSQL</span>
+<span class="cmd">docker exec</span> acadix-postgres pg_isready -U acadix
+<span class="comment"># → /var/run/postgresql:5432 - accepting connections ✅
+
+# Tester Redis</span>
+<span class="cmd">docker exec</span> acadix-redis redis-cli -a acadix_redis_dev ping
+<span class="comment"># → PONG ✅</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-box ok">
+      <span class="info-icon">🎉</span>
+      <div class="info-content"><strong>MinIO Console</strong> (S3 local) est accessible sur <a href="http://localhost:9001" target="_blank" style="color:var(--success)">http://localhost:9001</a><br>Login: <code style="font-family:var(--mono)">acadix_minio</code> / <code style="font-family:var(--mono)">acadix_minio_dev</code></div>
+    </div>
+
+    <div class="nav-buttons">
+      <button class="nav-btn" onclick="goTo(1)">← Précédent</button>
+      <button class="nav-btn primary" onclick="goTo(3)">Docker OK — Continuer →</button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════ STEP 3 — BASE DE DONNÉES ═══════════════════ -->
+  <div class="section" id="section-3">
+    <div class="section-header">
+      <div class="section-tag">Étape 04</div>
+      <div class="section-title">Installer et initialiser la base de données</div>
+      <div class="section-desc">On installe les dépendances npm, on génère le client Prisma, on crée les tables et on insère des données de test.</div>
+    </div>
+
+    <div class="step-block">
+      <div class="step-number">1</div>
+      <div class="step-content">
+        <div class="step-title">Installer toutes les dépendances npm du monorepo</div>
+        <div class="step-desc">Cette commande installe les dépendances de tous les services en une fois (workspace npm).</div>
+        <div class="code-block">
+<button class="copy-btn" onclick="copyCode(this)">Copier</button>
+<span class="cmd">npm install</span>
+<span class="comment"># Durée estimée : 1-3 minutes
+# ~600 packages installés</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-block">
+      <div class="step-number">2</div>
+      <div class="step-content">
+        <div class="step-title">Générer le client Prisma</div>
+        <div class="step-desc">Génère le code TypeScript à partir du schema.prisma — nécessaire avant tout build.</div>
+        <div class="code-block">
+<button class="copy-btn" onclick="copyCode(this)">Copier</button>
+<span class="cmd">npm</span> -w packages/database run generate
+<span class="comment"># → Prisma Client generated to node_modules/.prisma/client ✅</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-block">
+      <div class="step-number">3</div>
+      <div class="step-content">
+        <div class="step-title">Créer toutes les tables (migrations Prisma)</div>
+        <div class="step-desc">Crée les 20 tables dans PostgreSQL selon le schéma défini.</div>
+        <div class="code-block">
+<button class="copy-btn" onclick="copyCode(this)">Copier</button>
+<span class="cmd">DATABASE_URL</span>=<span class="str">"postgresql://acadix:acadix_dev_password@localhost:5432/acadix_dev"</span> \
+  npm -w packages/database run migrate:dev -- --name init
+
+<span class="comment"># Windows (PowerShell) :</span>
+<span class="cmd">$env:DATABASE_URL</span>=<span class="str">"postgresql://acadix:acadix_dev_password@localhost:5432/acadix_dev"</span>
+<span class="cmd">npm</span> -w packages/database run migrate:dev -- --name init
+        </div>
+      </div>
+    </div>
+
+    <div class="step-block">
+      <div class="step-number">4</div>
+      <div class="step-content">
+        <div class="step-title">Insérer les données de démonstration</div>
+        <div class="step-desc">Crée une école de test, des classes, des professeurs et des étudiants fictifs.</div>
+        <div class="code-block">
+<button class="copy-btn" onclick="copyCode(this)">Copier</button>
+<span class="cmd">DATABASE_URL</span>=<span class="str">"postgresql://acadix:acadix_dev_password@localhost:5432/acadix_dev"</span> \
+  npm -w packages/database run seed
+
+<span class="comment"># Résultat attendu :
+# ✅ School: Lycée National A. Migan
+# ✅ Academic year: 2024-2025
+# ✅ Subjects: 7
+# ✅ Class: Terminale A
+# ✅ Students seeded: 4
+# ✨ Seed completed successfully!</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-box ok">
+      <span class="info-icon">✅</span>
+      <div class="info-content">Pour explorer la base de données visuellement, lance : <br>
+      <code style="font-family:var(--mono);color:var(--info)">DATABASE_URL="postgresql://acadix:acadix_dev_password@localhost:5432/acadix_dev" npx prisma studio --schema packages/database/prisma/schema.prisma</code><br>
+      → s'ouvre sur <strong>http://localhost:5555</strong></div>
+    </div>
+
+    <div class="nav-buttons">
+      <button class="nav-btn" onclick="goTo(2)">← Précédent</button>
+      <button class="nav-btn primary" onclick="goTo(4)">Base de données prête →</button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════ STEP 4 — SERVICES ═══════════════════ -->
+  <div class="section" id="section-4">
+    <div class="section-header">
+      <div class="section-tag">Étape 05</div>
+      <div class="section-title">Démarrer les microservices</div>
+      <div class="section-desc">Deux options : tout lancer d'un coup, ou service par service pour déboguer.</div>
+    </div>
+
+    <div class="step-block">
+      <div class="step-number">1</div>
+      <div class="step-content">
+        <div class="step-title">Option A — Tout démarrer en une commande (recommandé)</div>
+        <div class="step-desc">Lance les 7 microservices en parallèle avec rechargement automatique.</div>
+        <div class="code-block">
+<button class="copy-btn" onclick="copyCode(this)">Copier</button>
+<span class="cmd">npm run</span> dev
+<span class="comment">
+# Tu verras les logs de tous les services en couleurs :
+# [auth]       🔑 auth-service listening on port 3001
+# [acad]       🏫 academic-service listening on port 3002
+# [exam]       📝 exam-service listening on port 3003
+# [grade]      📊 grading-service listening on port 3004
+# [assign]     📋 assignment-service listening on port 3005
+# [msg]        💬 messaging-service listening on port 3006
+# [bill]       💰 billing-service listening on port 3007</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-block">
+      <div class="step-number">2</div>
+      <div class="step-content">
+        <div class="step-title">Option B — Service par service (pour déboguer)</div>
+        <div class="step-desc">Ouvre un terminal séparé pour chaque service.</div>
+        <div class="code-block">
+<button class="copy-btn" onclick="copyCode(this)">Copier</button>
+<span class="comment"># Terminal 1 — Auth</span>
+<span class="cmd">npm run</span> dev:auth
+
+<span class="comment"># Terminal 2 — Examens</span>
+<span class="cmd">npm run</span> dev:exam
+
+<span class="comment"># Commandes disponibles :</span>
+npm run dev:auth      <span class="comment"># auth-service :3001</span>
+npm run dev:academic  <span class="comment"># academic-service :3002</span>
+npm run dev:exam      <span class="comment"># exam-service :3003</span>
+npm run dev:grading   <span class="comment"># grading-service :3004</span>
+npm run dev:assignment<span class="comment"># assignment-service :3005</span>
+npm run dev:messaging <span class="comment"># messaging-service :3006</span>
+npm run dev:billing   <span class="comment"># billing-service :3007</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-block">
+      <div class="step-number">3</div>
+      <div class="step-content">
+        <div class="step-title">Vérifier que tout fonctionne — Health checks</div>
+        <div class="code-block">
+<button class="copy-btn" onclick="copyCode(this)">Copier</button>
+<span class="comment"># Tester chaque service (dans un nouveau terminal)</span>
+<span class="cmd">curl</span> http://localhost:3001/health
+<span class="cmd">curl</span> http://localhost:3002/health
+<span class="cmd">curl</span> http://localhost:3003/health
+<span class="comment">
+# Réponse attendue pour chaque :
+# {"status":"ok","service":"auth-service","uptime":42,...}</span>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:20px">
+      <div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:12px">Tableau des ports</div>
+      <table class="port-table">
+        <thead>
+          <tr><th>Service</th><th>Port local</th><th>Description</th><th>Health check</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><span class="status-dot green"></span>auth-service</td><td><span class="port-badge">:3001</span></td><td>Login, JWT, utilisateurs</td><td><a href="http://localhost:3001/health" target="_blank" style="color:var(--info)">localhost:3001/health</a></td></tr>
+          <tr><td><span class="status-dot green"></span>academic-service</td><td><span class="port-badge">:3002</span></td><td>Écoles, classes, matières</td><td><a href="http://localhost:3002/health" target="_blank" style="color:var(--info)">localhost:3002/health</a></td></tr>
+          <tr><td><span class="status-dot green"></span>exam-service</td><td><span class="port-badge">:3003</span></td><td>Examens, proctoring</td><td><a href="http://localhost:3003/health" target="_blank" style="color:var(--info)">localhost:3003/health</a></td></tr>
+          <tr><td><span class="status-dot green"></span>grading-service</td><td><span class="port-badge">:3004</span></td><td>Notes, bulletins PDF</td><td><a href="http://localhost:3004/health" target="_blank" style="color:var(--info)">localhost:3004/health</a></td></tr>
+          <tr><td><span class="status-dot green"></span>assignment-service</td><td><span class="port-badge">:3005</span></td><td>Devoirs, rendus</td><td><a href="http://localhost:3005/health" target="_blank" style="color:var(--info)">localhost:3005/health</a></td></tr>
+          <tr><td><span class="status-dot green"></span>messaging-service</td><td><span class="port-badge">:3006</span></td><td>Chat, notifications</td><td><a href="http://localhost:3006/health" target="_blank" style="color:var(--info)">localhost:3006/health</a></td></tr>
+          <tr><td><span class="status-dot green"></span>billing-service</td><td><span class="port-badge">:3007</span></td><td>Abonnements, Stripe</td><td><a href="http://localhost:3007/health" target="_blank" style="color:var(--info)">localhost:3007/health</a></td></tr>
+          <tr><td><span class="status-dot blue"></span>PostgreSQL</td><td><span class="port-badge">:5432</span></td><td>Base de données</td><td>Via Docker</td></tr>
+          <tr><td><span class="status-dot blue"></span>Redis</td><td><span class="port-badge">:6379</span></td><td>Cache / sessions</td><td>Via Docker</td></tr>
+          <tr><td><span class="status-dot blue"></span>MinIO (S3)</td><td><span class="port-badge">:9000/9001</span></td><td>Stockage fichiers</td><td><a href="http://localhost:9001" target="_blank" style="color:var(--info)">localhost:9001</a></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="nav-buttons">
+      <button class="nav-btn" onclick="goTo(3)">← Précédent</button>
+      <button class="nav-btn primary" onclick="goTo(5)">Services démarrés →</button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════ STEP 5 — VISUALISER ═══════════════════ -->
+  <div class="section" id="section-5">
+    <div class="section-header">
+      <div class="section-tag">Étape 06</div>
+      <div class="section-title">Visualiser la plateforme</div>
+      <div class="section-desc">Les pages frontend sont des fichiers HTML autonomes — ouvre-les directement dans ton navigateur. Zéro build nécessaire.</div>
+    </div>
+
+    <div class="info-box ok">
+      <span class="info-icon">🚀</span>
+      <div class="info-content"><strong>Bonne nouvelle :</strong> les pages frontend fonctionnent même sans les services backend démarrés. Les dashboards sont entièrement visuels avec des données fictives.</div>
+    </div>
+
+    <div style="font-size:14px;font-weight:600;color:var(--text);margin-bottom:12px;margin-top:20px">📂 Pages à ouvrir dans le navigateur</div>
+
+    <div class="preview-grid">
+      <div class="preview-card" onclick="openFile('apps/web/src/app/auth/login.html')">
+        <div class="preview-emoji">🔐</div>
+        <div class="preview-name">Page de connexion</div>
+        <div class="preview-url">apps/web/src/app/auth/login.html</div>
+      </div>
+      <div class="preview-card" onclick="openFile('apps/web/src/app/dashboard/admin/dashboard.html')">
+        <div class="preview-emoji">🏫</div>
+        <div class="preview-name">Dashboard Admin</div>
+        <div class="preview-url">apps/web/src/app/dashboard/admin/dashboard.html</div>
+      </div>
+      <div class="preview-card" onclick="openFile('apps/web/src/app/dashboard/teacher/dashboard.html')">
+        <div class="preview-emoji">👨‍🏫</div>
+        <div class="preview-name">Dashboard Professeur</div>
+        <div class="preview-url">apps/web/src/app/dashboard/teacher/dashboard.html</div>
+      </div>
+      <div class="preview-card" onclick="openFile('apps/web/src/app/dashboard/student/dashboard.html')">
+        <div class="preview-emoji">🎓</div>
+        <div class="preview-name">Dashboard Étudiant</div>
+        <div class="preview-url">apps/web/src/app/dashboard/student/dashboard.html</div>
+      </div>
+      <div class="preview-card" onclick="openFile('apps/web/src/app/exam/exam-interface.html')">
+        <div class="preview-emoji">📝</div>
+        <div class="preview-name">Interface d'examen sécurisé</div>
+        <div class="preview-url">apps/web/src/app/exam/exam-interface.html</div>
+      </div>
+      <div class="preview-card" onclick="openFile('apps/web/src/app/chat/index.html')">
+        <div class="preview-emoji">💬</div>
+        <div class="preview-name">Messagerie (Teams-like)</div>
+        <div class="preview-url">apps/web/src/app/chat/index.html</div>
+      </div>
+      <div class="preview-card" onclick="openFile('apps/web/src/app/dashboard/admin/students.html')">
+        <div class="preview-emoji">👥</div>
+        <div class="preview-name">Gestion Étudiants</div>
+        <div class="preview-url">apps/web/src/app/dashboard/admin/students.html</div>
+      </div>
+      <div class="preview-card" onclick="openFile('apps/web/src/app/dashboard/admin/grades-bulletins.html')">
+        <div class="preview-emoji">📊</div>
+        <div class="preview-name">Notes & Bulletins</div>
+        <div class="preview-url">apps/web/src/app/dashboard/admin/grades-bulletins.html</div>
+      </div>
+      <div class="preview-card" onclick="openFile('apps/web/src/app/superadmin/dashboard.html')">
+        <div class="preview-emoji">⚡</div>
+        <div class="preview-name">Super Admin (plateforme)</div>
+        <div class="preview-url">apps/web/src/app/superadmin/dashboard.html</div>
+      </div>
+      <div class="preview-card" onclick="openFile('docs/architecture-graphique.html')">
+        <div class="preview-emoji">🏗️</div>
+        <div class="preview-name">Architecture graphique AWS</div>
+        <div class="preview-url">docs/architecture-graphique.html</div>
+      </div>
+    </div>
+
+    <div style="margin-top:24px">
+      <div class="step-block">
+        <div class="step-number">💡</div>
+        <div class="step-content">
+          <div class="step-title">Comment ouvrir un fichier HTML</div>
+          <div class="step-desc">Double-clique simplement sur le fichier dans l'explorateur de fichiers — il s'ouvrira dans ton navigateur par défaut. Ou depuis le terminal :</div>
+          <div class="code-block">
+<button class="copy-btn" onclick="copyCode(this)">Copier</button>
+<span class="comment"># Mac</span>
+<span class="cmd">open</span> apps/web/src/app/dashboard/admin/dashboard.html
+
+<span class="comment"># Linux</span>
+<span class="cmd">xdg-open</span> apps/web/src/app/dashboard/admin/dashboard.html
+
+<span class="comment"># Windows (PowerShell)</span>
+<span class="cmd">start</span> apps/web/src/app/dashboard/admin/dashboard.html
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-box tip" style="margin-top:8px">
+      <span class="info-icon">🔗</span>
+      <div class="info-content"><strong>Pour tester les APIs en live</strong> avec les vrais services démarrés, utilise <a href="https://www.postman.com/downloads/" target="_blank">Postman</a> ou <a href="https://insomnia.rest/download" target="_blank">Insomnia</a>.<br>
+      Exemple : <code style="font-family:var(--mono);color:var(--info)">POST http://localhost:3001/auth/login</code> avec body <code style="font-family:var(--mono)">{email, password}</code></div>
+    </div>
+
+    <div class="info-box note" style="margin-top:8px">
+      <span class="info-icon">📋</span>
+      <div class="info-content"><strong>Données de test disponibles après le seed :</strong><br>
+      École : <code style="font-family:var(--mono)">Lycée National A. Migan</code> · Subdomain : <code style="font-family:var(--mono)">lycee-migan</code><br>
+      Admin : <code style="font-family:var(--mono)">admin@lycee-migan.bj</code><br>
+      Prof : <code style="font-family:var(--mono)">gbagbo@lycee-migan.bj</code><br>
+      Étudiants : <code style="font-family:var(--mono)">amara.koko@eleve.bj</code>, <code style="font-family:var(--mono)">fatou.dossou@eleve.bj</code></div>
+    </div>
+
+    <div class="nav-buttons">
+      <button class="nav-btn" onclick="goTo(4)">← Précédent</button>
+      <div style="display:flex;gap:10px">
+        <button class="nav-btn" onclick="window.open('apps/web/src/app/auth/login.html')">🔐 Ouvrir Login</button>
+        <button class="nav-btn primary" onclick="window.open('apps/web/src/app/dashboard/admin/dashboard.html')">🏫 Ouvrir Dashboard Admin</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let currentStep = 0;
+const totalSteps = 6;
+
+function goTo(step) {
+  document.querySelectorAll('.section').forEach((s, i) => {
+    s.classList.toggle('active', i === step);
+  });
+  document.querySelectorAll('.step-nav').forEach((n, i) => {
+    n.classList.remove('active', 'done');
+    if (i === step) n.classList.add('active');
+    else if (i < step) n.classList.add('done');
+  });
+  currentStep = step;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function toggleCheck(el) {
+  el.classList.toggle('checked');
+  const box = el.querySelector('.check-box');
+  box.textContent = el.classList.contains('checked') ? '✓' : '';
+}
+
+function copyCode(btn) {
+  const block = btn.closest('.code-block');
+  const text = Array.from(block.childNodes)
+    .filter(n => n.nodeType === 3 || (n.nodeType === 1 && !n.classList.contains('copy-btn')))
+    .map(n => n.textContent)
+    .join('')
+    .replace(/^\n/, '')
+    .trim();
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = '✓ Copié !';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Copier'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+
+function openFile(path) {
+  // In a real scenario, would open the file
+  alert('Ouvre ce fichier dans ton explorateur :\n\n' + path);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,88 @@
+networks:
+  acadix-net:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  redis_data:
+  minio_data:
+  pgadmin_data:
+
+services:
+
+  # ── PostgreSQL ────────────────────────────────────────────────────────────
+  postgres:
+    image: postgres:15-alpine
+    container_name: acadix-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB:       acadix_dev
+      POSTGRES_USER:     acadix
+      POSTGRES_PASSWORD: acadix_dev_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - acadix-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U acadix -d acadix_dev"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── pgAdmin — Interface graphique pour PostgreSQL ─────────────────────────
+  # Accès : http://localhost:5050
+  # Email : admin@acadix.bj  |  Mot de passe : acadix_admin
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: acadix-pgadmin
+    restart: unless-stopped
+    environment:
+      PGADMIN_DEFAULT_EMAIL:    admin@acadix.bj
+      PGADMIN_DEFAULT_PASSWORD: acadix_admin
+      PGADMIN_CONFIG_SERVER_MODE: "False"
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "False"
+    ports:
+      - "5050:80"
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    depends_on:
+      - postgres
+    networks:
+      - acadix-net
+
+  # ── Redis ─────────────────────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: acadix-redis
+    restart: unless-stopped
+    command: redis-server --requirepass acadix_redis_dev
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - acadix-net
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "acadix_redis_dev", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+  # ── MinIO (stockage fichiers) ─────────────────────────────────────────────
+  minio:
+    image: minio/minio:latest
+    container_name: acadix-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER:     acadix_minio
+      MINIO_ROOT_PASSWORD: acadix_minio_dev
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+    networks:
+      - acadix-net

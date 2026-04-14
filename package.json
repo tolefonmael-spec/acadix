@@ -1,0 +1,36 @@
+{
+  "name": "acadix",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Acadix \u2014 Plateforme SaaS acad\u00e9mique multi-tenant (B\u00e9nin)",
+  "workspaces": [
+    "apps/*",
+    "services/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently --kill-others --names \"auth,acad,exam,grade,assign,msg,bill,web\" \"npm run dev:auth\" \"npm run dev:academic\" \"npm run dev:exam\" \"npm run dev:grading\" \"npm run dev:assignment\" \"npm run dev:messaging\" \"npm run dev:billing\" \"npm run dev:web\"",
+    "dev:auth": "npm -w services/auth-service run dev",
+    "dev:academic": "npm -w services/academic-service run dev",
+    "dev:exam": "npm -w services/exam-service run dev",
+    "dev:grading": "npm -w services/grading-service run dev",
+    "dev:assignment": "npm -w services/assignment-service run dev",
+    "dev:messaging": "npm -w services/messaging-service run dev",
+    "dev:billing": "npm -w services/billing-service run dev",
+    "dev:web": "npm -w apps/web run dev",
+    "db:generate": "npm -w packages/database run generate",
+    "db:migrate": "npm -w packages/database run migrate:dev",
+    "db:seed": "npm -w packages/database run seed",
+    "docker:up": "docker compose -f infrastructure/docker/docker-compose.yml up -d postgres redis minio",
+    "docker:down": "docker compose -f infrastructure/docker/docker-compose.yml down"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2",
+    "typescript": "^5.3.3",
+    "cross-env": "^7.0.3"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  }
+}

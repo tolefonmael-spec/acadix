@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Acadix — Super Administration</title>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --brand: #C85C38; --brand-dark: #A0451F; --brand-light: #F9EDE8;
+      --bg: #0F0E0C; --card: #1C1917; --card-2: #242220;
+      --text: #F5F4F1; --text-2: #A8A29E; --text-3: #57534E;
+      --border: #2C2A27; --border-2: #3C3836;
+      --success: #4CAF50; --success-bg: rgba(76,175,80,0.12);
+      --warning: #FFB300; --warning-bg: rgba(255,179,0,0.12);
+      --danger: #EF5350; --danger-bg: rgba(239,83,80,0.12);
+      --info: #42A5F5; --info-bg: rgba(66,165,245,0.12);
+      --accent: #F5A623;
+      --font: 'Sora', system-ui, sans-serif;
+      --mono: 'JetBrains Mono', monospace;
+      --sidebar-w: 220px;
+    }
+    body { font-family: var(--font); background: var(--bg); color: var(--text); display: flex; min-height: 100vh; font-size: 13px; }
+
+    /* Dark sidebar */
+    .sidebar { width: var(--sidebar-w); background: #110F0E; border-right: 1px solid var(--border); position: fixed; top:0; left:0; bottom:0; display:flex; flex-direction:column; z-index:100; overflow-y:auto; }
+    .sidebar-logo { padding:20px 16px 16px; border-bottom:1px solid var(--border); }
+    .logo-row { display:flex; align-items:center; gap:10px; }
+    .logo-icon { width:34px; height:34px; background:var(--brand); border-radius:9px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .logo-text { font-size:17px; font-weight:700; color:var(--text); }
+    .logo-badge { display:inline-flex; align-items:center; padding:2px 8px; background:rgba(200,92,56,0.2); color:var(--brand); border-radius:100px; font-size:10px; font-weight:700; margin-top:5px; }
+    .nav-section { padding:14px 8px 6px; }
+    .nav-label { font-size:9px; font-weight:700; text-transform:uppercase; letter-spacing:1px; color:var(--text-3); padding:0 8px; margin-bottom:5px; }
+    .nav-item { display:flex; align-items:center; gap:9px; padding:8px 10px; border-radius:7px; color:var(--text-2); cursor:pointer; font-size:12px; margin-bottom:1px; transition:all 0.15s; }
+    .nav-item:hover { background:var(--card); color:var(--text); }
+    .nav-item.active { background:rgba(200,92,56,0.15); color:var(--brand); font-weight:500; }
+    .nav-item svg { width:15px; height:15px; flex-shrink:0; }
+    .nav-dot { width:6px; height:6px; border-radius:50%; background:var(--success); margin-left:auto; }
+    .sidebar-footer { margin-top:auto; padding:14px 8px; border-top:1px solid var(--border); }
+    .user-row { display:flex; align-items:center; gap:9px; padding:8px; border-radius:8px; cursor:pointer; }
+    .user-row:hover { background:var(--card); }
+    .av { width:30px; height:30px; border-radius:50%; background:var(--brand); display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; color:white; flex-shrink:0; }
+    .u-name { font-size:12px; font-weight:600; color:var(--text); }
+    .u-role { font-size:10px; color:var(--text-3); }
+
+    .main { margin-left:var(--sidebar-w); flex:1; }
+    .header { height:56px; background:var(--card); border-bottom:1px solid var(--border); display:flex; align-items:center; padding:0 28px; gap:16px; position:sticky; top:0; z-index:50; }
+    .header-title { font-size:15px; font-weight:600; color:var(--text); }
+    .header-sub { font-size:11px; color:var(--text-3); }
+    .header-actions { margin-left:auto; display:flex; align-items:center; gap:10px; }
+    .status-pill { display:flex; align-items:center; gap:6px; background:rgba(76,175,80,0.12); border:1px solid rgba(76,175,80,0.25); border-radius:100px; padding:4px 12px; font-size:11px; font-weight:600; color:var(--success); }
+    .status-dot { width:6px; height:6px; border-radius:50%; background:var(--success); animation:pulse-g 2s ease-in-out infinite; }
+    @keyframes pulse-g { 0%,100%{opacity:1} 50%{opacity:0.4} }
+    .btn { display:inline-flex; align-items:center; gap:7px; padding:7px 14px; border-radius:8px; font-family:var(--font); font-size:12px; font-weight:500; cursor:pointer; border:1px solid var(--border); background:var(--card-2); color:var(--text-2); transition:all 0.15s; }
+    .btn:hover { background:var(--card); color:var(--text); }
+    .btn-primary { background:var(--brand); color:white; border-color:var(--brand); }
+    .btn-primary:hover { background:var(--brand-dark); }
+
+    .content { padding:24px 28px; }
+    .grid-4 { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:24px; }
+    .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-bottom:24px; }
+    .grid-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; margin-bottom:24px; }
+
+    /* Dark cards */
+    .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:20px; }
+    .kpi-card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:18px; transition:border-color 0.2s; }
+    .kpi-card:hover { border-color:var(--border-2); }
+    .kpi-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+    .kpi-icon { width:36px; height:36px; border-radius:9px; display:flex; align-items:center; justify-content:center; font-size:16px; }
+    .kpi-value { font-size:28px; font-weight:700; letter-spacing:-0.5px; color:var(--text); line-height:1; }
+    .kpi-label { font-size:12px; color:var(--text-2); margin-top:4px; }
+    .kpi-change { font-size:11px; margin-top:8px; }
+
+    /* Metric bar */
+    .metric-row { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+    .metric-label { font-size:12px; color:var(--text-2); min-width:100px; }
+    .metric-bar-wrap { flex:1; height:6px; background:var(--card-2); border-radius:3px; overflow:hidden; }
+    .metric-bar { height:100%; border-radius:3px; transition:width 0.8s ease; }
+    .metric-val { font-size:12px; font-weight:600; color:var(--text); min-width:40px; text-align:right; font-family:var(--mono); }
+
+    /* School table */
+    .table-card { background:var(--card); border:1px solid var(--border); border-radius:14px; overflow:hidden; }
+    .table-header { padding:14px 20px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+    .table-title { font-size:14px; font-weight:600; color:var(--text); }
+    table { width:100%; border-collapse:collapse; }
+    th { padding:9px 16px; text-align:left; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:0.6px; color:var(--text-3); background:rgba(255,255,255,0.02); border-bottom:1px solid var(--border); }
+    td { padding:13px 16px; border-bottom:1px solid var(--border); font-size:12px; color:var(--text); vertical-align:middle; }
+    tr:last-child td { border-bottom:none; }
+    tbody tr:hover { background:rgba(255,255,255,0.02); }
+
+    .badge { display:inline-flex; align-items:center; padding:2px 8px; border-radius:100px; font-size:10px; font-weight:700; }
+    .badge-success { background:var(--success-bg); color:var(--success); }
+    .badge-warning { background:var(--warning-bg); color:var(--warning); }
+    .badge-danger { background:var(--danger-bg); color:var(--danger); }
+    .badge-info { background:var(--info-bg); color:var(--info); }
+    .badge-neutral { background:rgba(255,255,255,0.06); color:var(--text-2); }
+
+    .school-logo { width:30px; height:30px; border-radius:7px; display:flex; align-items:center; justify-content:center; font-size:13px; flex-shrink:0; }
+
+    /* Log terminal */
+    .log-terminal { background:#0A0908; border:1px solid var(--border); border-radius:12px; padding:16px; font-family:var(--mono); font-size:12px; max-height:200px; overflow-y:auto; }
+    .log-line { padding:2px 0; color:var(--text-2); line-height:1.6; }
+    .log-line .ts { color:var(--text-3); margin-right:10px; }
+    .log-line.info .type { color:var(--info); }
+    .log-line.warn .type { color:var(--warning); }
+    .log-line.error .type { color:var(--danger); }
+    .log-line.ok .type { color:var(--success); }
+
+    /* Infrastructure status */
+    .infra-grid { display:flex; flex-direction:column; gap:8px; }
+    .infra-item { display:flex; align-items:center; justify-content:space-between; padding:10px 14px; background:var(--card-2); border-radius:9px; border:1px solid var(--border); }
+    .infra-name { font-size:12px; font-weight:500; color:var(--text); }
+    .infra-detail { font-size:11px; color:var(--text-3); font-family:var(--mono); }
+    .infra-status { display:flex; align-items:center; gap:6px; font-size:11px; font-weight:600; }
+
+    @keyframes fadeIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+    .animate { animation: fadeIn 0.3s ease; }
+  </style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-row">
+      <div class="logo-icon"><svg width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M2 16L10 4L18 16H2Z" fill="white" opacity="0.9"/><rect x="7.5" y="11" width="5" height="6" rx="0.8" fill="white" opacity="0.7"/></svg></div>
+      <div class="logo-text">Acadix</div>
+    </div>
+    <div class="logo-badge">⚡ Super Admin</div>
+  </div>
+  <div class="nav-section">
+    <div class="nav-label">Vue globale</div>
+    <div class="nav-item active"><svg viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="9" y="2" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="2" y="9" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="9" y="9" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.5"/></svg>Dashboard<div class="nav-dot"></div></div>
+    <div class="nav-item"><svg viewBox="0 0 16 16" fill="none"><path d="M2 4h12v9a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V4zM5 2h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>Établissements</div>
+    <div class="nav-item"><svg viewBox="0 0 16 16" fill="none"><path d="M8 2a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM3 14a5 5 0 0 1 10 0" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>Utilisateurs</div>
+    <div class="nav-item"><svg viewBox="0 0 16 16" fill="none"><rect x="2" y="4" width="12" height="9" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M1 7h14" stroke="currentColor" stroke-width="1.5"/><circle cx="6" cy="4" r="1.5" stroke="currentColor" stroke-width="1.5"/><circle cx="10" cy="4" r="1.5" stroke="currentColor" stroke-width="1.5"/></svg>Abonnements</div>
+  </div>
+  <div class="nav-section">
+    <div class="nav-label">Infrastructure</div>
+    <div class="nav-item"><svg viewBox="0 0 16 16" fill="none"><rect x="2" y="3" width="12" height="4" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="2" y="9" width="12" height="4" rx="1" stroke="currentColor" stroke-width="1.5"/><circle cx="13" cy="5" r="1" fill="currentColor"/><circle cx="13" cy="11" r="1" fill="currentColor"/></svg>Serveurs</div>
+    <div class="nav-item"><svg viewBox="0 0 16 16" fill="none"><path d="M8 2a6 6 0 0 1 6 6 6 6 0 0 1-6 6A6 6 0 0 1 2 8a6 6 0 0 1 6-6zm0 2v6l3 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>Logs système</div>
+    <div class="nav-item"><svg viewBox="0 0 16 16" fill="none"><path d="M2 12L6 7l3 4 2-3 3 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>Monitoring</div>
+  </div>
+  <div class="nav-section">
+    <div class="nav-label">Plateforme</div>
+    <div class="nav-item"><svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="2.5" stroke="currentColor" stroke-width="1.5"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>Configuration</div>
+    <div class="nav-item"><svg viewBox="0 0 16 16" fill="none"><path d="M8 2L2 6v8h4v-4h4v4h4V6L8 2z" stroke="currentColor" stroke-width="1.5"/></svg>Déploiements</div>
+  </div>
+  <div class="sidebar-footer">
+    <div class="user-row"><div class="av">SA</div><div><div class="u-name">Super Admin</div><div class="u-role">Acadix HQ</div></div></div>
+  </div>
+</aside>
+
+<main class="main">
+  <header class="header">
+    <div>
+      <div class="header-title">Super Administration — Vue plateforme</div>
+      <div class="header-sub">Bénin · 54 établissements actifs</div>
+    </div>
+    <div class="header-actions">
+      <div class="status-pill"><div class="status-dot"></div>Tous systèmes opérationnels</div>
+      <button class="btn btn-primary">+ Nouvel établissement</button>
+    </div>
+  </header>
+
+  <div class="content animate">
+
+    <!-- Global KPIs -->
+    <div class="grid-4">
+      <div class="kpi-card">
+        <div class="kpi-top"><div class="kpi-icon" style="background:rgba(200,92,56,0.15)">🏫</div><span class="badge badge-success">+3 ce mois</span></div>
+        <div class="kpi-value">54</div>
+        <div class="kpi-label">Établissements actifs</div>
+        <div class="kpi-change" style="color:var(--success)">▲ +5.9% vs mois dernier</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-top"><div class="kpi-icon" style="background:rgba(66,165,245,0.12)">👥</div><span class="badge badge-info">En ligne : 1 247</span></div>
+        <div class="kpi-value">12 481</div>
+        <div class="kpi-label">Étudiants total</div>
+        <div class="kpi-change" style="color:var(--info)">▲ +342 ce trimestre</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-top"><div class="kpi-icon" style="background:rgba(245,166,35,0.12)">💰</div><span class="badge badge-warning">Mensuel</span></div>
+        <div class="kpi-value">7.2M</div>
+        <div class="kpi-label">Revenus FCFA / mois</div>
+        <div class="kpi-change" style="color:var(--success)">▲ +18% vs M-1</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-top"><div class="kpi-icon" style="background:rgba(76,175,80,0.12)">⚡</div><span class="badge badge-success">99.97%</span></div>
+        <div class="kpi-value">99.9%</div>
+        <div class="kpi-label">Uptime 30 derniers jours</div>
+        <div class="kpi-change" style="color:var(--success)">2 min downtime total</div>
+      </div>
+    </div>
+
+    <!-- Row 1 -->
+    <div class="grid-2">
+
+      <!-- Schools table -->
+      <div class="table-card">
+        <div class="table-header">
+          <div class="table-title">Établissements récents</div>
+          <button class="btn" style="font-size:11px;padding:5px 12px;">Voir tous →</button>
+        </div>
+        <table>
+          <thead>
+            <tr><th>Établissement</th><th>Plan</th><th>Étudiants</th><th>Statut</th><th>Renouvellement</th></tr>
+          </thead>
+          <tbody id="schoolsTable"></tbody>
+        </table>
+      </div>
+
+      <!-- Infrastructure status -->
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+          <div style="font-size:14px;font-weight:600;">Infrastructure AWS</div>
+          <span class="badge badge-success">Opérationnel</span>
+        </div>
+        <div class="infra-grid">
+          <div class="infra-item"><div><div class="infra-name">Aurora PostgreSQL</div><div class="infra-detail">af-south-1 · 4 replicas</div></div><div class="infra-status"><div style="width:7px;height:7px;border-radius:50%;background:var(--success)"></div><span style="color:var(--success)">Nominal</span></div></div>
+          <div class="infra-item"><div><div class="infra-name">ElastiCache Redis</div><div class="infra-detail">Cluster · 3 nodes</div></div><div class="infra-status"><div style="width:7px;height:7px;border-radius:50%;background:var(--success)"></div><span style="color:var(--success)">Nominal</span></div></div>
+          <div class="infra-item"><div><div class="infra-name">ECS Fargate</div><div class="infra-detail">7 services · 24 tasks</div></div><div class="infra-status"><div style="width:7px;height:7px;border-radius:50%;background:var(--success)"></div><span style="color:var(--success)">Nominal</span></div></div>
+          <div class="infra-item"><div><div class="infra-name">API Gateway</div><div class="infra-detail">2 847 req/min</div></div><div class="infra-status"><div style="width:7px;height:7px;border-radius:50%;background:var(--success)"></div><span style="color:var(--success)">Nominal</span></div></div>
+          <div class="infra-item"><div><div class="infra-name">S3 Storage</div><div class="infra-detail">1.2 TB utilisés</div></div><div class="infra-status"><div style="width:7px;height:7px;border-radius:50%;background:var(--warning)"></div><span style="color:var(--warning)">72%</span></div></div>
+          <div class="infra-item"><div><div class="infra-name">CloudFront CDN</div><div class="infra-detail">234 ms latence moy.</div></div><div class="infra-status"><div style="width:7px;height:7px;border-radius:50%;background:var(--success)"></div><span style="color:var(--success)">Nominal</span></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Row 2 -->
+    <div class="grid-3">
+
+      <!-- Subscription plans -->
+      <div class="card">
+        <div style="font-size:14px;font-weight:600;margin-bottom:16px;">Répartition abonnements</div>
+        <div class="infra-grid">
+          <div style="padding:12px;background:var(--card-2);border-radius:9px;border:1px solid var(--border)">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <span style="font-size:13px;font-weight:600;color:var(--text)">Enterprise</span>
+              <span style="font-size:18px;font-weight:700;color:var(--accent)">8</span>
+            </div>
+            <div style="height:5px;background:var(--border);border-radius:3px;overflow:hidden"><div style="height:100%;width:15%;background:var(--accent)"></div></div>
+          </div>
+          <div style="padding:12px;background:var(--card-2);border-radius:9px;border:1px solid var(--border)">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <span style="font-size:13px;font-weight:600;color:var(--text)">Pro</span>
+              <span style="font-size:18px;font-weight:700;color:var(--info)">22</span>
+            </div>
+            <div style="height:5px;background:var(--border);border-radius:3px;overflow:hidden"><div style="height:100%;width:41%;background:var(--info)"></div></div>
+          </div>
+          <div style="padding:12px;background:var(--card-2);border-radius:9px;border:1px solid var(--border)">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <span style="font-size:13px;font-weight:600;color:var(--text)">Starter</span>
+              <span style="font-size:18px;font-weight:700;color:var(--success)">24</span>
+            </div>
+            <div style="height:5px;background:var(--border);border-radius:3px;overflow:hidden"><div style="height:100%;width:44%;background:var(--success)"></div></div>
+          </div>
+        </div>
+        <div style="margin-top:14px;padding:12px;background:rgba(200,92,56,0.08);border-radius:9px;border:1px solid rgba(200,92,56,0.2)">
+          <div style="font-size:11px;color:var(--text-2)">MRR (Revenu mensuel récurrent)</div>
+          <div style="font-size:22px;font-weight:700;color:var(--brand);font-family:var(--mono)">7 200 000 FCFA</div>
+        </div>
+      </div>
+
+      <!-- Performance metrics -->
+      <div class="card">
+        <div style="font-size:14px;font-weight:600;margin-bottom:16px;">Métriques performance</div>
+        <div class="infra-grid">
+          <div class="metric-row"><span class="metric-label">CPU ECS</span><div class="metric-bar-wrap"><div class="metric-bar" style="width:38%;background:var(--success)"></div></div><span class="metric-val">38%</span></div>
+          <div class="metric-row"><span class="metric-label">RAM Redis</span><div class="metric-bar-wrap"><div class="metric-bar" style="width:52%;background:var(--info)"></div></div><span class="metric-val">52%</span></div>
+          <div class="metric-row"><span class="metric-label">RDS CPU</span><div class="metric-bar-wrap"><div class="metric-bar" style="width:29%;background:var(--success)"></div></div><span class="metric-val">29%</span></div>
+          <div class="metric-row"><span class="metric-label">S3 Storage</span><div class="metric-bar-wrap"><div class="metric-bar" style="width:72%;background:var(--warning)"></div></div><span class="metric-val">72%</span></div>
+          <div class="metric-row"><span class="metric-label">Latence P95</span><div class="metric-bar-wrap"><div class="metric-bar" style="width:35%;background:var(--success)"></div></div><span class="metric-val">178ms</span></div>
+          <div class="metric-row"><span class="metric-label">Erreurs 5xx</span><div class="metric-bar-wrap"><div class="metric-bar" style="width:2%;background:var(--success)"></div></div><span class="metric-val">0.04%</span></div>
+        </div>
+      </div>
+
+      <!-- System logs -->
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+          <div style="font-size:14px;font-weight:600;">Logs système</div>
+          <button class="btn" style="font-size:10px;padding:4px 10px;">Live ●</button>
+        </div>
+        <div class="log-terminal" id="logTerminal"></div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<script>
+  const schools = [
+    {emoji:'🏫',name:'Lycée National A. Migan',city:'Cotonou',plan:'Enterprise',students:312,status:'active',renew:'15 mars'},
+    {emoji:'🎓',name:'Collège La Salle',city:'Porto-Novo',plan:'Pro',students:228,status:'active',renew:'1 fév'},
+    {emoji:'📚',name:'École Supérieure ESTBA',city:'Parakou',plan:'Pro',students:185,status:'active',renew:'20 fév'},
+    {emoji:'🏛',name:'Lycée Technique Bénin',city:'Cotonou',plan:'Starter',students:97,status:'active',renew:'30 jan'},
+    {emoji:'⭐',name:'Institut Privé de Dassa',city:'Dassa-Zoumé',plan:'Starter',students:64,status:'trial',renew:'3 fév'},
+  ];
+
+  document.getElementById('schoolsTable').innerHTML = schools.map(s=>`
+    <tr>
+      <td><div style="display:flex;align-items:center;gap:10px;"><div class="school-logo" style="background:var(--card-2)">${s.emoji}</div><div><div style="font-weight:500">${s.name}</div><div style="font-size:11px;color:var(--text-3)">${s.city}</div></div></div></td>
+      <td><span class="badge ${s.plan==='Enterprise'?'badge-warning':s.plan==='Pro'?'badge-info':'badge-neutral'}">${s.plan}</span></td>
+      <td style="font-family:var(--mono)">${s.students}</td>
+      <td><span class="badge ${s.status==='active'?'badge-success':'badge-warning'}">${s.status==='active'?'Actif':'Essai'}</span></td>
+      <td style="font-size:11px;color:var(--text-3)">${s.renew}</td>
+    </tr>
+  `).join('');
+
+  const logs = [
+    {ts:'10:14:32',type:'INFO',msg:'exam-service: Session EX-001-2025 soumise auto — timer expiré',cls:'info'},
+    {ts:'10:13:58',type:'OK',msg:'grading-service: 32 bulletins générés pour Terminale A',cls:'ok'},
+    {ts:'10:12:41',type:'WARN',msg:'auth-service: 3 tentatives échouées — IP 197.234.x.x',cls:'warn'},
+    {ts:'10:11:29',type:'INFO',msg:'messaging-service: 1 247 connexions WebSocket actives',cls:'info'},
+    {ts:'10:10:05',type:'OK',msg:'billing-service: Renouvellement abonnement school_0034 · Pro',cls:'ok'},
+    {ts:'10:08:17',type:'INFO',msg:'academic-service: Nouvel étudiant inscrit — school_0021',cls:'info'},
+    {ts:'10:06:44',type:'WARN',msg:'RDS read replica lag : 120ms (seuil 100ms)',cls:'warn'},
+    {ts:'10:05:00',type:'OK',msg:'S3 backup completed — 1.2 TB — 00:04:58 elapsed',cls:'ok'},
+  ];
+
+  document.getElementById('logTerminal').innerHTML = logs.map(l=>`
+    <div class="log-line ${l.cls}">
+      <span class="ts">${l.ts}</span>
+      <span class="type">[${l.type}]</span>
+      <span> ${l.msg}</span>
+    </div>
+  `).join('');
+
+  // Auto-scroll log
+  const logEl = document.getElementById('logTerminal');
+  logEl.scrollTop = logEl.scrollHeight;
+
+  // Live log simulation
+  setInterval(()=>{
+    const t = new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    const msgs = ['exam-service: heartbeat OK','auth-service: token refresh · user_8821','Redis: cache hit ratio 94.2%','academic-service: GET /classes 200 · 12ms'];
+    const msg = msgs[Math.floor(Math.random()*msgs.length)];
+    const line = document.createElement('div');
+    line.className = 'log-line info';
+    line.innerHTML = `<span class="ts">${t}</span><span class="type">[INFO]</span><span> ${msg}</span>`;
+    logEl.appendChild(line);
+    logEl.scrollTop = logEl.scrollHeight;
+  }, 3500);
+</script>
+</body>
+</html>

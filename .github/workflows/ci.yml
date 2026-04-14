@@ -1,0 +1,284 @@
+# .github/workflows/ci.yml
+# Pipeline CI/CD Acadix — Tests + Build + Deploy
+
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+env:
+  AWS_REGION: af-south-1
+  ECR_REGISTRY: ${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.af-south-1.amazonaws.com
+  NODE_VERSION: '20'
+
+jobs:
+  # ────────────────────────────────────────────────────────────────────────────
+  # LINT & TYPE CHECK
+  # ────────────────────────────────────────────────────────────────────────────
+  lint:
+    name: Lint & TypeCheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - run: npm ci
+
+      - name: Generate Prisma client
+        run: npm -w packages/database run generate
+
+      - name: TypeScript check
+        run: |
+          for service in services/*/; do
+            echo "Checking $service..."
+            cd $service && npx tsc --noEmit && cd ../..
+          done
+
+      - name: ESLint
+        run: npm run lint --workspaces --if-present
+
+  # ────────────────────────────────────────────────────────────────────────────
+  # UNIT TESTS
+  # ────────────────────────────────────────────────────────────────────────────
+  test:
+    name: Unit Tests
+    runs-on: ubuntu-latest
+    needs: lint
+
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_DB: acadix_test
+          POSTGRES_USER: acadix
+          POSTGRES_PASSWORD: test_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgresql://acadix:test_password@localhost:5432/acadix_test
+      REDIS_HOST: localhost
+      REDIS_PORT: 6379
+      NODE_ENV: test
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - run: npm ci
+
+      - name: Run DB migrations
+        run: npm -w packages/database run migrate
+
+      - name: Run tests
+        run: npm test --workspaces --if-present
+
+      - name: Upload coverage
+        uses: codecov/codecov-action@v4
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+
+  # ────────────────────────────────────────────────────────────────────────────
+  # BUILD DOCKER IMAGES
+  # ────────────────────────────────────────────────────────────────────────────
+  build:
+    name: Build & Push Images
+    runs-on: ubuntu-latest
+    needs: test
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop'
+
+    strategy:
+      matrix:
+        service:
+          - auth-service
+          - academic-service
+          - exam-service
+          - grading-service
+          - assignment-service
+          - messaging-service
+          - billing-service
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id:     ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region:            ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build & push ${{ matrix.service }}
+        env:
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          IMAGE_URI=${{ env.ECR_REGISTRY }}/acadix/${{ matrix.service }}
+
+          docker build \
+            --file services/${{ matrix.service }}/Dockerfile \
+            --tag $IMAGE_URI:$IMAGE_TAG \
+            --tag $IMAGE_URI:latest \
+            --build-arg BUILD_DATE=$(date -u +"%Y-%m-%dT%H:%M:%SZ") \
+            --build-arg GIT_SHA=$IMAGE_TAG \
+            --cache-from $IMAGE_URI:latest \
+            .
+
+          docker push $IMAGE_URI:$IMAGE_TAG
+          docker push $IMAGE_URI:latest
+
+          echo "IMAGE_URI=$IMAGE_URI:$IMAGE_TAG" >> $GITHUB_ENV
+
+  # ────────────────────────────────────────────────────────────────────────────
+  # DEPLOY TO STAGING
+  # ────────────────────────────────────────────────────────────────────────────
+  deploy-staging:
+    name: Deploy → Staging
+    runs-on: ubuntu-latest
+    needs: build
+    if: github.ref == 'refs/heads/develop'
+    environment: staging
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id:     ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region:            ${{ env.AWS_REGION }}
+
+      - name: Run DB migrations (staging)
+        env:
+          DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+        run: npm -w packages/database run migrate
+
+      - name: Deploy services to ECS staging
+        run: |
+          for service in auth-service academic-service exam-service grading-service assignment-service messaging-service billing-service; do
+            echo "Deploying $service to staging..."
+            aws ecs update-service \
+              --cluster acadix-staging \
+              --service $service \
+              --force-new-deployment \
+              --region ${{ env.AWS_REGION }}
+          done
+
+      - name: Wait for deployments
+        run: |
+          for service in auth-service academic-service exam-service grading-service assignment-service messaging-service billing-service; do
+            aws ecs wait services-stable \
+              --cluster acadix-staging \
+              --services $service \
+              --region ${{ env.AWS_REGION }}
+          done
+
+      - name: Health check staging
+        run: |
+          sleep 30
+          curl -f https://staging-api.acadix.bj/health || exit 1
+
+  # ────────────────────────────────────────────────────────────────────────────
+  # DEPLOY TO PRODUCTION
+  # ────────────────────────────────────────────────────────────────────────────
+  deploy-prod:
+    name: Deploy → Production
+    runs-on: ubuntu-latest
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    environment: production  # Requires manual approval
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id:     ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region:            ${{ env.AWS_REGION }}
+
+      - name: Run DB migrations (production)
+        env:
+          DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+        run: npm -w packages/database run migrate
+
+      - name: Deploy services (rolling update)
+        run: |
+          for service in auth-service academic-service exam-service grading-service assignment-service messaging-service billing-service; do
+            echo "Deploying $service to production..."
+            aws ecs update-service \
+              --cluster acadix-prod \
+              --service $service \
+              --force-new-deployment \
+              --region ${{ env.AWS_REGION }}
+            sleep 5  # Délai entre chaque service
+          done
+
+      - name: Wait & verify all services
+        run: |
+          for service in auth-service academic-service exam-service grading-service assignment-service messaging-service billing-service; do
+            echo "Waiting for $service..."
+            aws ecs wait services-stable \
+              --cluster acadix-prod \
+              --services $service \
+              --region ${{ env.AWS_REGION }}
+            echo "✅ $service stable"
+          done
+
+      - name: Production smoke tests
+        run: |
+          sleep 60
+          curl -f https://api.acadix.bj/health || exit 1
+          echo "✅ Production health check passed"
+
+      - name: Notify Slack on success
+        if: success()
+        uses: slackapi/slack-github-action@v1
+        with:
+          payload: |
+            {
+              "text": "✅ Acadix déployé en production — commit ${{ github.sha }} par ${{ github.actor }}"
+            }
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK }}
+
+      - name: Notify Slack on failure
+        if: failure()
+        uses: slackapi/slack-github-action@v1
+        with:
+          payload: |
+            {
+              "text": "🚨 ÉCHEC déploiement production — ${{ github.sha }} — voir les logs"
+            }
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK }}

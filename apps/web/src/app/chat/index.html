@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Acadix — Messagerie</title>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --brand: #C85C38; --brand-light: #F9EDE8;
+      --secondary: #1B4F6B; --secondary-light: #E8F2F7;
+      --bg: #F7F6F3; --card: #FFFFFF;
+      --text: #1C1917; --text-2: #57534E; --text-3: #A9A59E;
+      --border: #E8E6E1;
+      --success: #2E7D32; --success-bg: #E8F5E9;
+      --font: 'Sora', system-ui, sans-serif;
+      --sidebar-w: 256px;
+    }
+    body { font-family: var(--font); background: var(--bg); color: var(--text); display: flex; height: 100vh; overflow: hidden; font-size: 13px; }
+
+    /* ── Main sidebar ── */
+    .main-sidebar { width: var(--sidebar-w); background: var(--secondary); display: flex; flex-direction: column; flex-shrink: 0; }
+    .sidebar-logo { padding: 20px 18px 16px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .logo-icon { width: 34px; height: 34px; background: var(--brand); border-radius: 9px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .logo-text { font-size: 17px; font-weight: 700; color: white; }
+    .logo-sub { font-size: 10px; color: rgba(255,255,255,0.4); }
+    .nav-section { padding: 14px 10px 6px; }
+    .nav-label { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: rgba(255,255,255,0.3); padding: 0 8px; margin-bottom: 4px; }
+    .nav-item { display: flex; align-items: center; gap: 9px; padding: 8px 10px; border-radius: 7px; color: rgba(255,255,255,0.65); cursor: pointer; font-size: 13px; margin-bottom: 1px; transition: all 0.15s; }
+    .nav-item:hover { background: rgba(255,255,255,0.07); color: white; }
+    .nav-item.active { background: rgba(255,255,255,0.13); color: white; font-weight: 500; }
+    .nav-item svg { width: 15px; height: 15px; flex-shrink: 0; }
+    .nav-badge { margin-left: auto; background: var(--brand); color: white; font-size: 10px; padding: 1px 6px; border-radius: 10px; font-weight: 600; }
+    .sidebar-footer { margin-top: auto; padding: 14px 10px; border-top: 1px solid rgba(255,255,255,0.08); }
+    .user-row { display: flex; align-items: center; gap: 9px; padding: 8px; border-radius: 8px; cursor: pointer; }
+    .user-row:hover { background: rgba(255,255,255,0.06); }
+    .av { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0; }
+    .user-name { font-size: 12px; font-weight: 600; color: white; }
+    .user-role { font-size: 10px; color: rgba(255,255,255,0.4); }
+
+    /* ── Chat layout ── */
+    .chat-layout { flex: 1; display: flex; overflow: hidden; }
+
+    /* Channel list */
+    .channel-list { width: 260px; background: white; border-right: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; }
+    .channel-header { padding: 16px 16px 12px; border-bottom: 1px solid var(--border); }
+    .channel-header h2 { font-size: 15px; font-weight: 600; margin-bottom: 10px; }
+    .search-input { width: 100%; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; font-family: var(--font); font-size: 12px; color: var(--text); background: var(--bg); outline: none; }
+    .search-input::placeholder { color: var(--text-3); }
+    .channel-section { padding: 10px 8px 4px; }
+    .channel-section-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-3); padding: 0 8px; margin-bottom: 4px; display: flex; align-items: center; justify-content: space-between; }
+    .channel-item { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 9px; cursor: pointer; transition: all 0.15s; }
+    .channel-item:hover { background: var(--bg); }
+    .channel-item.active { background: var(--secondary-light); }
+    .ch-icon { width: 34px; height: 34px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; }
+    .ch-info { flex: 1; min-width: 0; }
+    .ch-name { font-size: 13px; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ch-preview { font-size: 11px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+    .ch-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
+    .ch-time { font-size: 10px; color: var(--text-3); }
+    .ch-unread { width: 18px; height: 18px; background: var(--brand); color: white; border-radius: 50%; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+
+    .new-channel-btn { margin: 8px; padding: 9px; border: 1px dashed var(--border); border-radius: 9px; color: var(--text-3); font-size: 12px; text-align: center; cursor: pointer; transition: all 0.15s; display: flex; align-items: center; justify-content: center; gap: 6px; }
+    .new-channel-btn:hover { border-color: var(--secondary); color: var(--secondary); background: var(--secondary-light); }
+
+    /* ── Message area ── */
+    .message-area { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+    /* Chat header */
+    .chat-header { height: 56px; background: white; border-bottom: 1px solid var(--border); display: flex; align-items: center; padding: 0 20px; gap: 14px; flex-shrink: 0; }
+    .chat-header-icon { width: 36px; height: 36px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+    .chat-header-info { flex: 1; }
+    .chat-title { font-size: 14px; font-weight: 600; }
+    .chat-sub { font-size: 11px; color: var(--text-3); }
+    .chat-actions { display: flex; gap: 8px; }
+    .icon-btn { width: 32px; height: 32px; border-radius: 7px; border: 1px solid var(--border); background: white; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: background 0.15s; }
+    .icon-btn:hover { background: var(--bg); }
+
+    /* Messages scroll area */
+    .messages-scroll { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 2px; }
+
+    /* Date divider */
+    .date-divider { display: flex; align-items: center; gap: 12px; margin: 16px 0 8px; }
+    .date-divider::before, .date-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+    .date-label { font-size: 11px; color: var(--text-3); white-space: nowrap; padding: 2px 10px; background: var(--bg); border: 1px solid var(--border); border-radius: 20px; }
+
+    /* Message bubble */
+    .msg-group { margin-bottom: 4px; }
+    .msg-row { display: flex; gap: 10px; align-items: flex-start; padding: 3px 0; }
+    .msg-row:hover .msg-actions { opacity: 1; }
+    .msg-avatar { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0; margin-top: 2px; }
+    .msg-content { flex: 1; }
+    .msg-header { display: flex; align-items: baseline; gap: 8px; margin-bottom: 3px; }
+    .msg-sender { font-size: 13px; font-weight: 600; color: var(--text); }
+    .msg-time { font-size: 11px; color: var(--text-3); }
+    .msg-role-tag { font-size: 10px; padding: 1px 7px; border-radius: 10px; font-weight: 600; }
+    .bubble { display: inline-block; padding: 9px 14px; border-radius: 2px 14px 14px 14px; background: var(--bg); border: 1px solid var(--border); font-size: 13px; line-height: 1.6; color: var(--text); max-width: 600px; }
+    .bubble.teacher { background: var(--secondary-light); border-color: rgba(27,79,107,0.2); }
+    .bubble.announcement { background: linear-gradient(135deg, #FFF8E7, #FFFDF5); border-color: rgba(245,166,35,0.3); border-left: 3px solid var(--accent, #F5A623); }
+    .bubble.mine { background: var(--secondary); color: white; border-color: transparent; border-radius: 14px 2px 14px 14px; }
+    .msg-actions { opacity: 0; display: flex; gap: 4px; margin-top: 4px; transition: opacity 0.15s; }
+    .react-btn { padding: 2px 8px; border-radius: 12px; border: 1px solid var(--border); background: white; font-size: 12px; cursor: pointer; }
+    .react-btn:hover { background: var(--bg); }
+
+    /* Own message (right side) */
+    .msg-row.own { flex-direction: row-reverse; }
+    .msg-row.own .msg-content { display: flex; flex-direction: column; align-items: flex-end; }
+    .msg-row.own .msg-header { flex-direction: row-reverse; }
+
+    /* Attachment */
+    .attachment { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: white; border: 1px solid var(--border); border-radius: 10px; margin-top: 6px; max-width: 280px; cursor: pointer; transition: background 0.15s; }
+    .attachment:hover { background: var(--bg); }
+    .attach-icon { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+    .attach-name { font-size: 12px; font-weight: 500; }
+    .attach-size { font-size: 10px; color: var(--text-3); }
+
+    /* Reaction */
+    .reactions { display: flex; gap: 4px; margin-top: 5px; }
+    .reaction { padding: 2px 8px; border-radius: 12px; background: var(--bg); border: 1px solid var(--border); font-size: 12px; cursor: pointer; }
+
+    /* Typing indicator */
+    .typing { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-3); padding: 4px 0 8px; }
+    .typing-dots span { display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: var(--text-3); margin: 0 1px; animation: typing-bounce 1.2s infinite; }
+    .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes typing-bounce { 0%,80%,100%{transform:translateY(0)} 40%{transform:translateY(-5px)} }
+
+    /* Chat input */
+    .chat-input-area { background: white; border-top: 1px solid var(--border); padding: 14px 16px; flex-shrink: 0; }
+    .input-toolbar { display: flex; gap: 6px; margin-bottom: 8px; }
+    .toolbar-btn { padding: 5px 8px; border-radius: 6px; border: none; background: transparent; cursor: pointer; color: var(--text-3); font-size: 13px; transition: background 0.15s; }
+    .toolbar-btn:hover { background: var(--bg); color: var(--text-2); }
+    .input-box { display: flex; align-items: flex-end; gap: 10px; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; transition: border-color 0.15s; }
+    .input-box:focus-within { border-color: var(--secondary); }
+    .input-box textarea { flex: 1; border: none; background: transparent; font-family: var(--font); font-size: 13px; color: var(--text); resize: none; outline: none; line-height: 1.5; min-height: 22px; max-height: 120px; }
+    .input-box textarea::placeholder { color: var(--text-3); }
+    .send-btn { width: 32px; height: 32px; background: var(--secondary); border-radius: 8px; display: flex; align-items: center; justify-content: center; cursor: pointer; border: none; flex-shrink: 0; transition: background 0.15s; }
+    .send-btn:hover { background: #0F3347; }
+    .input-hint { font-size: 11px; color: var(--text-3); margin-top: 6px; text-align: center; }
+
+    /* Members panel */
+    .members-panel { width: 220px; background: white; border-left: 1px solid var(--border); overflow-y: auto; flex-shrink: 0; }
+    .members-header { padding: 16px; border-bottom: 1px solid var(--border); font-size: 13px; font-weight: 600; }
+    .members-section { padding: 10px 12px 4px; }
+    .members-section-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-3); margin-bottom: 8px; }
+    .member-item { display: flex; align-items: center; gap: 9px; padding: 7px 8px; border-radius: 8px; cursor: pointer; }
+    .member-item:hover { background: var(--bg); }
+    .member-av { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; position: relative; flex-shrink: 0; }
+    .online-dot { position: absolute; bottom: 0; right: 0; width: 8px; height: 8px; border-radius: 50%; background: #4CAF50; border: 1.5px solid white; }
+    .offline-dot { position: absolute; bottom: 0; right: 0; width: 8px; height: 8px; border-radius: 50%; background: var(--border); border: 1.5px solid white; }
+    .member-name { font-size: 12px; font-weight: 500; }
+    .member-role { font-size: 10px; color: var(--text-3); }
+
+    @keyframes fadeIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+    .msg-row { animation: fadeIn 0.2s ease; }
+  </style>
+</head>
+<body>
+
+<!-- Main navigation sidebar -->
+<div class="main-sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">
+      <svg width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M2 16L10 4L18 16H2Z" fill="white" opacity="0.9"/><rect x="7.5" y="11" width="5" height="6" rx="0.8" fill="white" opacity="0.7"/></svg>
+    </div>
+    <div><div class="logo-text">Acadix</div><div class="logo-sub">Messagerie</div></div>
+  </div>
+  <div class="nav-section">
+    <div class="nav-label">Navigation</div>
+    <div class="nav-item"><svg viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="9" y="2" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="2" y="9" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="9" y="9" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.5"/></svg>Tableau de bord</div>
+    <div class="nav-item active"><svg viewBox="0 0 16 16" fill="none"><path d="M2 4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H5l-3 2V4z" stroke="currentColor" stroke-width="1.5"/></svg>Messages<span class="nav-badge">5</span></div>
+    <div class="nav-item"><svg viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="12" height="13" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M5 6h6M5 9h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>Devoirs</div>
+    <div class="nav-item"><svg viewBox="0 0 16 16" fill="none"><rect x="2" y="4" width="12" height="9" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M5 2v4M11 2v4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>Examens</div>
+    <div class="nav-item"><svg viewBox="0 0 16 16" fill="none"><path d="M2 12L6 7l3 4 2-3 3 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>Notes</div>
+  </div>
+  <div class="sidebar-footer">
+    <div class="user-row">
+      <div class="av" style="background:var(--brand)">GB</div>
+      <div><div class="user-name">M. Gbagbo</div><div class="user-role">Professeur</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Chat layout -->
+<div class="chat-layout">
+
+  <!-- Channel list -->
+  <div class="channel-list">
+    <div class="channel-header">
+      <h2>💬 Messagerie</h2>
+      <input type="text" class="search-input" placeholder="Rechercher une conversation...">
+    </div>
+
+    <div style="flex:1; overflow-y:auto;">
+      <div class="channel-section">
+        <div class="channel-section-label">
+          Canaux de classe
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </div>
+        <div class="channel-item active">
+          <div class="ch-icon" style="background: var(--secondary-light)">📐</div>
+          <div class="ch-info">
+            <div class="ch-name">Mathématiques · Terminale A</div>
+            <div class="ch-preview">M. Gbagbo : Voici le corrigé du...</div>
+          </div>
+          <div class="ch-meta"><div class="ch-time">09h32</div><div class="ch-unread">3</div></div>
+        </div>
+        <div class="channel-item">
+          <div class="ch-icon" style="background: #EDE7F6">🧪</div>
+          <div class="ch-info">
+            <div class="ch-name">Physique · Terminale A</div>
+            <div class="ch-preview">Mme Toussaint : N'oubliez pas...</div>
+          </div>
+          <div class="ch-meta"><div class="ch-time">Hier</div></div>
+        </div>
+        <div class="channel-item">
+          <div class="ch-icon" style="background: #FFF3E0">📖</div>
+          <div class="ch-info">
+            <div class="ch-name">Français · Terminale A</div>
+            <div class="ch-preview">M. Ahounou : La dissertation...</div>
+          </div>
+          <div class="ch-meta"><div class="ch-time">Lun</div><div class="ch-unread">1</div></div>
+        </div>
+        <div class="channel-item">
+          <div class="ch-icon" style="background: #E8F5E9">🌍</div>
+          <div class="ch-info">
+            <div class="ch-name">Histoire-Géo · Terminale A</div>
+            <div class="ch-preview">Prof. Dossou : Résultats du QCM</div>
+          </div>
+          <div class="ch-meta"><div class="ch-time">Dim</div></div>
+        </div>
+      </div>
+
+      <div class="channel-section">
+        <div class="channel-section-label">Annonces</div>
+        <div class="channel-item">
+          <div class="ch-icon" style="background: #FFF8E7">📢</div>
+          <div class="ch-info">
+            <div class="ch-name"># Annonces générales</div>
+            <div class="ch-preview">Direction : Emploi du temps T2...</div>
+          </div>
+          <div class="ch-meta"><div class="ch-time">Ven</div><div class="ch-unread">2</div></div>
+        </div>
+      </div>
+
+      <div class="channel-section">
+        <div class="channel-section-label">Messages directs</div>
+        <div class="channel-item">
+          <div class="member-av" style="width:34px;height:34px;background:#2D1B69;color:white;font-size:11px;font-weight:700;border-radius:50%;display:flex;align-items:center;justify-content:center;position:relative;flex-shrink:0">AK<div class="online-dot"></div></div>
+          <div class="ch-info">
+            <div class="ch-name">Amara Koko</div>
+            <div class="ch-preview">Merci Monsieur pour...</div>
+          </div>
+          <div class="ch-meta"><div class="ch-time">10h12</div></div>
+        </div>
+        <div class="channel-item">
+          <div class="member-av" style="width:34px;height:34px;background:var(--brand);color:white;font-size:11px;font-weight:700;border-radius:50%;display:flex;align-items:center;justify-content:center;position:relative;flex-shrink:0">FD<div class="offline-dot"></div></div>
+          <div class="ch-info">
+            <div class="ch-name">Fatou Dossou</div>
+            <div class="ch-preview">Je n'ai pas compris l'exercice...</div>
+          </div>
+          <div class="ch-meta"><div class="ch-time">Hier</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="new-channel-btn">
+      <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      Nouveau canal
+    </div>
+  </div>
+
+  <!-- Messages -->
+  <div class="message-area">
+    <!-- Chat header -->
+    <div class="chat-header">
+      <div class="chat-header-icon" style="background: var(--secondary-light); font-size:18px">📐</div>
+      <div class="chat-header-info">
+        <div class="chat-title">Mathématiques · Terminale A</div>
+        <div class="chat-sub">32 membres · Professeur M. Gbagbo · Canal de cours</div>
+      </div>
+      <div class="chat-actions">
+        <div class="icon-btn"><svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M8 2L2 6v8h4v-4h4v4h4V6L8 2z" stroke="var(--text-2)" stroke-width="1.4"/></svg></div>
+        <div class="icon-btn"><svg width="15" height="15" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="5" stroke="var(--text-2)" stroke-width="1.4"/><path d="M11 11l3 3" stroke="var(--text-2)" stroke-width="1.4" stroke-linecap="round"/></svg></div>
+        <div class="icon-btn"><svg width="15" height="15" viewBox="0 0 16 16" fill="none"><circle cx="4" cy="8" r="1.2" fill="var(--text-2)"/><circle cx="8" cy="8" r="1.2" fill="var(--text-2)"/><circle cx="12" cy="8" r="1.2" fill="var(--text-2)"/></svg></div>
+      </div>
+    </div>
+
+    <!-- Messages scroll -->
+    <div class="messages-scroll" id="messagesScroll">
+
+      <div class="date-divider"><div class="date-label">Lundi 27 janvier 2025</div></div>
+
+      <!-- Teacher announcement -->
+      <div class="msg-row">
+        <div class="msg-avatar" style="background: var(--secondary-light); color: var(--secondary)">GB</div>
+        <div class="msg-content">
+          <div class="msg-header">
+            <span class="msg-sender">M. Gbagbo</span>
+            <span class="msg-role-tag" style="background:var(--secondary-light); color:var(--secondary)">Professeur</span>
+            <span class="msg-time">08h15</span>
+          </div>
+          <div class="bubble announcement">
+            📢 <strong>Rappel examen du jour</strong><br>
+            Votre partiel de Mathématiques commence à <strong>08h30</strong>.<br>
+            Durée : 2h · 20 points · 7 questions<br>
+            Assurez-vous d'être connecté 5 min avant. Bon courage à tous ! 💪
+          </div>
+          <div class="reactions">
+            <div class="reaction">👍 24</div>
+            <div class="reaction">💪 18</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Student response -->
+      <div class="msg-row">
+        <div class="msg-avatar" style="background: var(--brand-light); color: var(--brand)">AK</div>
+        <div class="msg-content">
+          <div class="msg-header">
+            <span class="msg-sender">Amara Koko</span>
+            <span class="msg-time">08h22</span>
+          </div>
+          <div class="bubble">Merci Monsieur ! On est prêts 💪 Une dernière question : est-ce qu'on a le droit à une calculatrice ?</div>
+        </div>
+      </div>
+
+      <!-- Teacher reply -->
+      <div class="msg-row">
+        <div class="msg-avatar" style="background: var(--secondary-light); color: var(--secondary)">GB</div>
+        <div class="msg-content">
+          <div class="msg-header">
+            <span class="msg-sender">M. Gbagbo</span>
+            <span class="msg-role-tag" style="background:var(--secondary-light); color:var(--secondary)">Professeur</span>
+            <span class="msg-time">08h24</span>
+          </div>
+          <div class="bubble teacher">Oui Amara, calculatrice scientifique autorisée. Pas de téléphone évidemment 😊</div>
+          <div class="reactions">
+            <div class="reaction">✅ 12</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- File attachment -->
+      <div class="msg-row">
+        <div class="msg-avatar" style="background: var(--secondary-light); color: var(--secondary)">GB</div>
+        <div class="msg-content">
+          <div class="msg-header">
+            <span class="msg-sender">M. Gbagbo</span>
+            <span class="msg-role-tag" style="background:var(--secondary-light); color:var(--secondary)">Professeur</span>
+            <span class="msg-time">09h47</span>
+          </div>
+          <div class="bubble teacher">Voici le corrigé de l'examen :</div>
+          <div class="attachment">
+            <div class="attach-icon" style="background: var(--danger-bg)">📄</div>
+            <div>
+              <div class="attach-name">Corrigé_Partiel_S1_Maths.pdf</div>
+              <div class="attach-size">2.4 MB · PDF · Cliquer pour télécharger</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="date-divider"><div class="date-label">Aujourd'hui · 10h12</div></div>
+
+      <!-- Own message (right-aligned) -->
+      <div class="msg-row own">
+        <div class="msg-avatar" style="background: var(--secondary); color: white">GB</div>
+        <div class="msg-content">
+          <div class="msg-header">
+            <span class="msg-sender">Moi</span>
+            <span class="msg-time">10h12</span>
+          </div>
+          <div class="bubble mine">Bien joué à tous pour cet examen ! Les résultats seront publiés d'ici jeudi. 🎉</div>
+        </div>
+      </div>
+
+      <!-- Typing indicator -->
+      <div class="typing">
+        <div class="member-av" style="width:24px;height:24px;background:var(--brand-light);color:var(--brand);font-size:9px;font-weight:700;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0">FD</div>
+        <div class="typing-dots"><span></span><span></span><span></span></div>
+        <span>Fatou est en train d'écrire...</span>
+      </div>
+
+    </div>
+
+    <!-- Input area -->
+    <div class="chat-input-area">
+      <div class="input-toolbar">
+        <button class="toolbar-btn" title="Gras"><strong>B</strong></button>
+        <button class="toolbar-btn" title="Italique"><em>I</em></button>
+        <button class="toolbar-btn" title="Lien">🔗</button>
+        <button class="toolbar-btn" title="Fichier">📎</button>
+        <button class="toolbar-btn" title="Image">🖼</button>
+        <button class="toolbar-btn" title="Emoji">😊</button>
+        <button class="toolbar-btn" title="Mentionner">@</button>
+      </div>
+      <div class="input-box">
+        <textarea id="messageInput" placeholder="Écrire un message à #Mathématiques · Terminale A..." rows="1"
+          onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+        <button class="send-btn" onclick="sendMessage()">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <path d="M2 8l12-6-6 12V9L2 8z" fill="white"/>
+          </svg>
+        </button>
+      </div>
+      <div class="input-hint">Entrée pour envoyer · Maj+Entrée pour saut de ligne</div>
+    </div>
+  </div>
+
+  <!-- Members panel -->
+  <div class="members-panel">
+    <div class="members-header">👥 Membres (32)</div>
+    <div class="members-section">
+      <div class="members-section-label">En ligne · 8</div>
+      <div class="member-item">
+        <div class="member-av" style="background:var(--secondary-light);color:var(--secondary)">GB<div class="online-dot"></div></div>
+        <div><div class="member-name">M. Gbagbo</div><div class="member-role">Professeur</div></div>
+      </div>
+      <div class="member-item">
+        <div class="member-av" style="background:var(--brand-light);color:var(--brand)">AK<div class="online-dot"></div></div>
+        <div><div class="member-name">Amara Koko</div><div class="member-role">Étudiant</div></div>
+      </div>
+      <div class="member-item">
+        <div class="member-av" style="background:#EDE7F6;color:#5E35B1">FD<div class="online-dot"></div></div>
+        <div><div class="member-name">Fatou Dossou</div><div class="member-role">Étudiant</div></div>
+      </div>
+      <div class="member-item">
+        <div class="member-av" style="background:var(--success-bg);color:var(--success)">KL<div class="online-dot"></div></div>
+        <div><div class="member-name">Koffi Lano</div><div class="member-role">Étudiant</div></div>
+      </div>
+      <div class="member-item">
+        <div class="member-av" style="background:#FFF8E7;color:#E65100">JA<div class="online-dot"></div></div>
+        <div><div class="member-name">Jean Abalo</div><div class="member-role">Étudiant</div></div>
+      </div>
+    </div>
+    <div class="members-section">
+      <div class="members-section-label">Hors ligne · 24</div>
+      <div class="member-item" style="opacity:0.6">
+        <div class="member-av" style="background:var(--bg);color:var(--text-3);border:1px solid var(--border)">BS<div class="offline-dot"></div></div>
+        <div><div class="member-name">Bernadette Sovi</div><div class="member-role">Étudiant</div></div>
+      </div>
+      <div class="member-item" style="opacity:0.6">
+        <div class="member-av" style="background:var(--bg);color:var(--text-3);border:1px solid var(--border)">CM<div class="offline-dot"></div></div>
+        <div><div class="member-name">Célestin Mido</div><div class="member-role">Étudiant</div></div>
+      </div>
+      <div class="member-item" style="opacity:0.4; font-size:11px; color:var(--text-3); padding: 6px 8px;">+ 22 autres membres...</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  function handleKey(e) {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  }
+  function autoResize(el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 120) + 'px'; }
+  function sendMessage() {
+    const input = document.getElementById('messageInput');
+    const text = input.value.trim();
+    if (!text) return;
+    const scroll = document.getElementById('messagesScroll');
+    const now = new Date().toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'});
+    const div = document.createElement('div');
+    div.className = 'msg-row own';
+    div.innerHTML = `<div class="msg-avatar" style="background:var(--secondary);color:white">GB</div><div class="msg-content"><div class="msg-header"><span class="msg-sender">Moi</span><span class="msg-time">${now}</span></div><div class="bubble mine">${text}</div></div>`;
+    scroll.appendChild(div);
+    input.value = ''; input.style.height = 'auto';
+    scroll.scrollTop = scroll.scrollHeight;
+  }
+  // Auto-scroll to bottom on load
+  document.getElementById('messagesScroll').scrollTop = 99999;
+</script>
+</body>
+</html>
